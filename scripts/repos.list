@@ -1,0 +1,23 @@
+# Repos del workspace: ruta destino, URL y rama de trabajo.
+# Formato: <ruta> <url> <rama>
+# Las rutas son relativas a la raíz del workspace.
+# `git fetch --all` descarga todas las ramas; solo se hace checkout de la indicada.
+repos/kernel          https://github.com/kavrion/kernel.git          dev
+repos/kernel-abi      https://github.com/kavrion/kernel-abi.git      dev
+repos/kernel-boot     https://github.com/kavrion/kernel-boot.git     dev
+repos/kernel-core     https://github.com/kavrion/kernel-core.git     dev
+repos/kernel-drivers  https://github.com/kavrion/kernel-drivers.git  dev
+repos/kernel-fs       https://github.com/kavrion/kernel-fs.git       dev
+repos/kernel-gfx      https://github.com/kavrion/kernel-gfx.git      dev
+repos/kernel-libs     https://github.com/kavrion/kernel-libs.git     dev
+repos/kernel-net      https://github.com/kavrion/kernel-net.git      dev
+repos/kernel-packaging https://github.com/kavrion/kernel-packaging.git dev
+repos/kernel-tests    https://github.com/kavrion/kernel-tests.git    dev
+repos/kernel-tools    https://github.com/kavrion/kernel-tools.git    dev
+repos/kernel-user     https://github.com/kavrion/kernel-user.git     dev
+libs                  https://github.com/kavrion/libs.git            dev
+vendor                https://github.com/kavrion/vendor.git          dev
+
+# Checkouts de integración externos (equislinux). Descomentar para clonarlos.
+# repos/xpm           https://github.com/equislinux/xpm.git          feature/kavrion-kernel
+# repos/xpkg          https://github.com/equislinux/xpkg.git         feature/kavrion-kernel

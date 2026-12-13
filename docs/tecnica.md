@@ -1,0 +1,65 @@
+# Documentación técnica
+
+El README raíz ya no contiene el detalle técnico del kernel. Cada componente
+mantiene su propio `docs/tecnica.md` y `docs/estructura.md`; esta página es el
+índice para llegar a esas fuentes sin duplicarlas.
+
+Los enlaces a `repos/`, `libs/` y `vendor/` resuelven después de ejecutar
+`./scripts/sync-repos.sh`. Los enlaces a `xpm` y `xpkg` requieren además
+descomentar sus líneas en `scripts/repos.list`.
+
+## Documentos de este workspace
+
+| Tema | Documento |
+|---|---|
+| Propósito, componentes y terminología | [`proposito-y-alcance.md`](proposito-y-alcance.md) |
+| Árbol, artefactos y límites | [`estructura.md`](estructura.md) |
+| Toolchain, targets y `vendor/` | [`entorno-y-toolchain.md`](entorno-y-toolchain.md) |
+| Build, `xtask`, QEMU y smokes | [`build-y-pruebas.md`](build-y-pruebas.md) |
+| Estado, ramas y pendientes | [`estado-y-roadmap.md`](estado-y-roadmap.md) |
+| Licencia | [`licencia.md`](licencia.md) |
+
+## Por componente
+
+| Componente | Índice técnico | Estructura |
+|---|---|---|
+| `kernel` | [`repos/kernel/docs/tecnica.md`](../repos/kernel/docs/tecnica.md) | [`repos/kernel/docs/estructura.md`](../repos/kernel/docs/estructura.md) |
+| `kernel-abi` | [`repos/kernel-abi/docs/tecnica.md`](../repos/kernel-abi/docs/tecnica.md) | [`repos/kernel-abi/docs/estructura.md`](../repos/kernel-abi/docs/estructura.md) |
+| `kernel-boot` | [`repos/kernel-boot/docs/tecnica.md`](../repos/kernel-boot/docs/tecnica.md) | [`repos/kernel-boot/docs/estructura.md`](../repos/kernel-boot/docs/estructura.md) |
+| `kernel-core` | [`repos/kernel-core/docs/tecnica.md`](../repos/kernel-core/docs/tecnica.md) | [`repos/kernel-core/docs/estructura.md`](../repos/kernel-core/docs/estructura.md) |
+| `kernel-drivers` | [`repos/kernel-drivers/docs/tecnica.md`](../repos/kernel-drivers/docs/tecnica.md) | [`repos/kernel-drivers/docs/estructura.md`](../repos/kernel-drivers/docs/estructura.md) |
+| `kernel-fs` | [`repos/kernel-fs/docs/tecnica.md`](../repos/kernel-fs/docs/tecnica.md) | [`repos/kernel-fs/docs/estructura.md`](../repos/kernel-fs/docs/estructura.md) |
+| `kernel-gfx` | [`repos/kernel-gfx/docs/tecnica.md`](../repos/kernel-gfx/docs/tecnica.md) | [`repos/kernel-gfx/docs/estructura.md`](../repos/kernel-gfx/docs/estructura.md) |
+| `kernel-libs` | [`repos/kernel-libs/docs/tecnica.md`](../repos/kernel-libs/docs/tecnica.md) | [`repos/kernel-libs/docs/estructura.md`](../repos/kernel-libs/docs/estructura.md) |
+| `kernel-net` | [`repos/kernel-net/docs/tecnica.md`](../repos/kernel-net/docs/tecnica.md) | [`repos/kernel-net/docs/estructura.md`](../repos/kernel-net/docs/estructura.md) |
+| `kernel-packaging` | [`repos/kernel-packaging/docs/tecnica.md`](../repos/kernel-packaging/docs/tecnica.md) | [`repos/kernel-packaging/docs/estructura.md`](../repos/kernel-packaging/docs/estructura.md) |
+| `kernel-tests` | [`repos/kernel-tests/docs/tecnica.md`](../repos/kernel-tests/docs/tecnica.md) | [`repos/kernel-tests/docs/estructura.md`](../repos/kernel-tests/docs/estructura.md) |
+| `kernel-tools` | [`repos/kernel-tools/docs/tecnica.md`](../repos/kernel-tools/docs/tecnica.md) | [`repos/kernel-tools/docs/estructura.md`](../repos/kernel-tools/docs/estructura.md) |
+| `kernel-user` | [`repos/kernel-user/docs/tecnica.md`](../repos/kernel-user/docs/tecnica.md) | [`repos/kernel-user/docs/estructura.md`](../repos/kernel-user/docs/estructura.md) |
+
+Subcrate KMA:
+[`repos/kernel-libs/kma/docs/README.md`](../repos/kernel-libs/kma/docs/README.md).
+
+Librerías en incubación:
+
+| Librería | Documento |
+|---|---|
+| `libs/` | [`libs/README.md`](../libs/README.md) |
+| `libs/ext4-ro` | [`libs/ext4-ro/README.md`](../libs/ext4-ro/README.md) |
+| `libs/free-list-alloc` | [`libs/free-list-alloc/README.md`](../libs/free-list-alloc/README.md) |
+
+## Referencias operativas
+
+| Tema | Documento |
+|---|---|
+| Catálogo de smokes, requisitos y variables | [`repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
+| Comandos de `xtask` | [`repos/kernel-tools/docs/comandos.md`](../repos/kernel-tools/docs/comandos.md) |
+| Empaquetado y release | [`repos/kernel-packaging/docs/README.md`](../repos/kernel-packaging/docs/README.md) |
+| Dependencias vendorizadas | [`vendor/docs/README.md`](../vendor/docs/README.md) |
+| `xpm` y `xpkg` (checkouts opcionales) | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) y [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) |
+
+## Regla de mantenimiento
+
+Si un cambio altera un mecanismo del kernel, actualiza la página del componente
+correspondiente. Si altera el layout, la toolchain o los comandos del workspace,
+actualiza las páginas de `docs/` y este índice en el mismo cambio.

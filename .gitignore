@@ -1,0 +1,37 @@
+# Repos de componentes: se clonan aparte con scripts/sync-repos.sh.
+# No son submódulos y no se versionan desde el workspace.
+/repos/
+
+# Librerías de incubación: repo kavrion/libs, clonado aparte en libs/.
+/libs/
+
+# Dependencias externas vendorizadas: viven en su propio repo/flujo.
+/vendor/
+
+# Artefactos de build, release y laboratorio.
+/target/
+/esp/
+/dist/
+/cache/
+*.img
+*.log
+*.key
+*.pem
+*.p12
+*.pfx
+*.secret
+*.priv
+id_rsa*
+id_ed25519*
+.env
+.env.*
+
+# Basura de editores y del sistema.
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.orig
+*.rej
