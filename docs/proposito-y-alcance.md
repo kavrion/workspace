@@ -27,8 +27,10 @@ kernel compuesto por repositorios independientes.
 - No es un repositorio de distribución ni un release firmado. La distribución
   de fuentes se genera con `cargo xtask dist`; la firma del release sigue
   pendiente.
-- No tiene CI todavía. La validación actual se ejecuta en local con los scripts
-  y los smokes.
+- La CI vive en este repo (`.github/workflows/ci.yml` hospedada TCG y
+  `.github/workflows/ci-kvm.yml` self-hosted KVM) y en local con
+  `scripts/ci-release-matrix.sh`; los fixtures pesados de laboratorio
+  (`cache/`) siguen fuera de git y se aprovisionan en el runner o en local.
 
 ## Repos de componentes
 

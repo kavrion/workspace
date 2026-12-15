@@ -13,6 +13,10 @@ kernel/
 ├── rust-toolchain.toml        # Rust 1.100.0 y targets
 ├── .cargo/
 │   └── config.toml            # Fuente vendorizada y alias xtask
+├── .github/
+│   └── workflows/
+│       ├── ci.yml             # CI hospedada ubuntu-24.04 (TCG)
+│       └── ci-kvm.yml         # CI self-hosted KVM (release/nightly)
 ├── .gitignore
 ├── LICENSE
 ├── LICENSE-GPL-3.0
@@ -29,6 +33,7 @@ kernel/
 │   └── tecnica.md
 ├── scripts/
 │   ├── README.md
+│   ├── ci-release-matrix.sh
 │   ├── env.sh
 │   ├── repo-cargo.sh
 │   ├── sync-repos.sh
@@ -64,7 +69,8 @@ kernel/
 | Ruta | Responsabilidad | Se versiona |
 |---|---|---|
 | `README.md` y `docs/` | Presentación del workspace y documentación de orquestación. | Sí |
-| `scripts/` | Toolchain, sincronización, `repos.list` y cargo para `xpm`/`xpkg`. | Sí |
+| `.github/workflows/` | CI de GitHub Actions: `ci.yml` (hospedada, TCG) y `ci-kvm.yml` (self-hosted, KVM). Sincronizan los repos hermanos con `scripts/sync-repos.sh` porque `repos/`, `libs/` y `vendor/` no se versionan aquí. | Sí |
+| `scripts/` | Toolchain, sincronización, `repos.list`, cargo para `xpm`/`xpkg` y matriz de release `ci-release-matrix.sh`. | Sí |
 | `Cargo.toml` | Miembros del workspace, exclusiones y perfil de release. | Sí |
 | `Cargo.lock` | Versiones resueltas de las dependencias. | Sí |
 | `rust-toolchain.toml` | Canal 1.100.0, componentes y targets. | Sí |

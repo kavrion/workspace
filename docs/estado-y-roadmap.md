@@ -12,7 +12,7 @@ repo, indexada en [`tecnica.md`](tecnica.md).
 | F6 | El laboratorio arranca Arch con systemd 262 y alcanza `multi-user.target`. |
 | Tests de host | Referencia de la última validación: 1833 en verde. |
 | virtio-blk | EIO intermitente resuelto con lectura atómica de `used.idx`. |
-| CI | El workspace no tiene pipeline todavía. |
+| CI | Workflows en `.github/workflows/` (`ci.yml` hospedada TCG y `ci-kvm.yml` self-hosted KVM) y matriz local `scripts/ci-release-matrix.sh`. Los fixtures de laboratorio (`cache/`) se aprovisionan fuera de git. |
 
 ## F6
 
@@ -39,11 +39,13 @@ También quedó resuelto el EIO intermitente de virtio-blk: la lectura del índi
 ### Entrega
 
 - Release firmado.
-- CI del workspace.
+- Aprovisionar los fixtures de laboratorio en el runner KVM y validar la matriz
+  completa release en CI.
 
-El workspace no tiene CI todavía; los scripts, los smokes y esta documentación
-son la base para añadirla. El tarball de `cargo xtask dist` es una distribución
-de fuentes y no está firmado.
+La CI del workspace ya está definida en `.github/workflows/ci.yml` y
+`.github/workflows/ci-kvm.yml`; los jobs hospedados corren TCG y el runner KVM
+necesita `/dev/kvm` y los fixtures persistentes de `cache/`. El tarball de
+`cargo xtask dist` es una distribución de fuentes y no está firmado.
 
 ## Ramas
 

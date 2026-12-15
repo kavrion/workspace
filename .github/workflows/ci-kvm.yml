@@ -1,0 +1,440 @@
+# Self-hosted KVM release and nightly validation.
+#
+# Runner labels: [self-hosted, linux, x64, kvm]. The runner needs /dev/kvm
+# readable and writable, qemu-system-x86_64, OVMF, python3, gcc, cpio, tar,
+# zstd, fakeroot and e2fsprogs. Optional smokes also need swtpm (TPM) and the
+# Secure Boot tools (openssl, sbsign, sbverify, virt-fw-vars) in PATH or under
+# cache/tools/root.
+#
+# The lab fixtures live outside git under cache/:
+#   cache/f6/arch-rootfs.img  Arch + systemd + Mesa/Wayland lab image
+#   cache/rootfs              minimal dynamic closure used by userland/build.sh
+#   cache/tools/root          extracted Secure Boot tools
+# The checkout step keeps ignored files (clean: false) so a pre-provisioned
+# cache/ survives across runs on the self-hosted runner.
+#
+# Syncing private sibling repositories needs the KAVRION_SYNC_TOKEN secret
+# (PAT or GitHub App token with contents: read on kavrion/kernel*, kavrion/libs
+# and kavrion/vendor); without it the job falls back to github.token.
+
+name: ci-kvm
+
+on:
+  workflow_dispatch:
+    inputs:
+      timeout:
+        description: "F6 container and Mesa/Wayland timeout in seconds (login uses 3x)"
+        required: false
+        default: "300"
+      full_matrix:
+        description: "Set to true to run scripts/ci-release-matrix.sh (host + TCG + KVM + optional SB/TPM)"
+        required: false
+        default: "false"
+      skip_rootfs:
+        description: "Set to true to skip the F6, Mesa and Wayland rootfs smokes"
+        required: false
+        default: "false"
+  schedule:
+    - cron: "30 3 * * *"
+  push:
+    branches: [main, dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-kvm-${{ github.repository }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+  CI_LOG_DIR: ${{ github.workspace }}/cache/logs/ci-kvm
+  KVM_TIMEOUT: ${{ github.event.inputs.timeout || '300' }}
+  FULL_MATRIX: ${{ github.event.inputs.full_matrix || 'false' }}
+  SKIP_ROOTFS: ${{ github.event.inputs.skip_rootfs || 'false' }}
+
+jobs:
+  kvm-release:
+    name: KVM release matrix
+    runs-on: [self-hosted, linux, x64, kvm]
+    timeout-minutes: 240
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+        with:
+          clean: false
+
+      - name: Verify KVM device
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "::error::/dev/kvm is not present on this runner"
+            exit 1
+          fi
+          if [ ! -r /dev/kvm ] || [ ! -w /dev/kvm ]; then
+            echo "::error::/dev/kvm is not readable/writable by $(id -un)"
+            exit 1
+          fi
+          case "${KVM_TIMEOUT}" in
+            ''|*[!0-9]*)
+              echo "::error::timeout input must be an integer number of seconds"
+              exit 1
+              ;;
+          esac
+          if [ "${KVM_TIMEOUT}" -le 0 ]; then
+            echo "::error::timeout input must be positive"
+            exit 1
+          fi
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Check host tools
+        run: |
+          missing=0
+          for tool in qemu-system-x86_64 python3 gcc cpio tar zstd mkfs.ext4 fakeroot objcopy objdump git; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+              echo "::error::missing host tool: $tool"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+      - name: Select OVMF firmware
+        run: |
+          code=""
+          vars=""
+          for pair in \
+            "/usr/share/edk2/x64/OVMF_CODE.4m.fd:/usr/share/edk2/x64/OVMF_VARS.4m.fd" \
+            "/usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd" \
+            "/usr/share/OVMF/OVMF_CODE.fd:/usr/share/OVMF/OVMF_VARS.fd"; do
+            c="${pair%%:*}"
+            v="${pair#*:}"
+            if [ -f "$c" ] && [ -f "$v" ]; then
+              code="$c"
+              vars="$v"
+              break
+            fi
+          done
+          if [ -z "$code" ]; then
+            echo "OVMF firmware not found" >&2
+            exit 1
+          fi
+          echo "OVMF_CODE=$code" >> "$GITHUB_ENV"
+          echo "OVMF_VARS=$vars" >> "$GITHUB_ENV"
+
+          secboot=""
+          for candidate in \
+            "/usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd" \
+            "/usr/share/OVMF/OVMF_CODE_4M.secboot.fd" \
+            "/usr/share/OVMF/OVMF_CODE.secboot.fd"; do
+            if [ -f "$candidate" ]; then
+              secboot="$candidate"
+              break
+            fi
+          done
+          echo "SECBOOT_OVMF_CODE=$secboot" >> "$GITHUB_ENV"
+          echo "Using OVMF_CODE=$code OVMF_VARS=$vars SECBOOT_OVMF_CODE=${secboot:-none}"
+
+      - name: Prepare log directory and fixtures
+        run: |
+          rm -rf "$CI_LOG_DIR"
+          mkdir -p "$CI_LOG_DIR"
+          if [ -f repos/kernel-tests/userland/build/busybox ]; then
+            echo "busybox fixture already present"
+          elif command -v busybox >/dev/null 2>&1; then
+            mkdir -p repos/kernel-tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+          else
+            echo "::warning::busybox fixture not available; busybox-based smokes will skip"
+          fi
+          if [ -d cache/rootfs ]; then
+            echo "cache/rootfs present"
+          else
+            echo "::notice::cache/rootfs absent; dynamic closure smokes may skip or fail"
+          fi
+          if [ -f cache/f6/arch-rootfs.img ]; then
+            echo "cache/f6/arch-rootfs.img present"
+          else
+            echo "::warning::cache/f6/arch-rootfs.img absent; F6/Mesa/Wayland smokes will be skipped"
+          fi
+          if [ -d cache/tools/root ]; then
+            echo "cache/tools/root present"
+          else
+            echo "::notice::cache/tools/root absent; Secure Boot/TPM tools are resolved from PATH"
+          fi
+
+      - name: Build release image
+        run: |
+          source scripts/env.sh
+          rm -f repos/kernel-tests/userland/build/initramfs.cpio
+          cargo xtask image --release --offline
+          test -f esp/EFI/BOOT/BOOTX64.EFI
+          test -f esp/EFI/BOOT/initramfs.cpio
+
+      - name: Full release matrix
+        id: full_matrix
+        if: ${{ env.FULL_MATRIX == 'true' }}
+        continue-on-error: true
+        run: |
+          source scripts/env.sh
+          skip_rootfs_arg=0
+          case "${SKIP_ROOTFS:-false}" in
+            true|True|TRUE|1|yes) skip_rootfs_arg=1 ;;
+          esac
+          LOG_DIR="$CI_LOG_DIR/full-matrix" FULL=1 SECUREBOOT=1 TPM=1 \
+            KVM_TIMEOUT="${KVM_TIMEOUT}" SKIP_ROOTFS="$skip_rootfs_arg" \
+            bash scripts/ci-release-matrix.sh
+
+      - name: F6 container smoke (KVM)
+        id: f6_container
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          case "${SKIP_ROOTFS:-false}" in
+            true|True|TRUE|1|yes) echo "::warning::F6 container smoke skipped (skip_rootfs)"; exit 0 ;;
+          esac
+          script=repos/kernel-tests/qemu/f6-rootfs-smoke.py
+          rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
+          if [ ! -f "$rootfs" ]; then
+            echo "::warning::F6 container smoke skipped: $rootfs not provisioned"
+            exit 0
+          fi
+          if [ ! -f "$script" ]; then
+            echo "::warning::F6 container smoke skipped: $script missing"
+            exit 0
+          fi
+          mkdir -p "$CI_LOG_DIR"
+          F6_SYSTEMD=1 ROOTFS_BUS=virtio TIMEOUT="${KVM_TIMEOUT}" ACCEL=kvm \
+            SERIAL_LOG="$CI_LOG_DIR/f6-container.log" \
+            python3 "$script" esp
+
+      - name: F6 serial login smoke (KVM)
+        id: f6_login
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          case "${SKIP_ROOTFS:-false}" in
+            true|True|TRUE|1|yes) echo "::warning::F6 serial login smoke skipped (skip_rootfs)"; exit 0 ;;
+          esac
+          script=repos/kernel-tests/qemu/f6-rootfs-smoke.py
+          rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
+          if [ ! -f "$rootfs" ]; then
+            echo "::warning::F6 serial login smoke skipped: $rootfs not provisioned"
+            exit 0
+          fi
+          if [ ! -f "$script" ]; then
+            echo "::warning::F6 serial login smoke skipped: $script missing"
+            exit 0
+          fi
+          login_timeout="${F6_LOGIN_TIMEOUT:-$((KVM_TIMEOUT * 3))}"
+          mkdir -p "$CI_LOG_DIR"
+          F6_SYSTEMD_NOCONTAINER=1 ROOTFS_BUS=virtio TIMEOUT="$login_timeout" ACCEL=kvm \
+            SERIAL_LOG="$CI_LOG_DIR/f6-login.log" \
+            python3 "$script" esp
+
+      - name: Mesa smoke (KVM)
+        id: mesa
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          case "${SKIP_ROOTFS:-false}" in
+            true|True|TRUE|1|yes) echo "::warning::mesa smoke skipped (skip_rootfs)"; exit 0 ;;
+          esac
+          script=repos/kernel-tests/qemu/mesa-smoke.py
+          rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
+          if [ ! -f "$rootfs" ] || [ ! -f "$script" ]; then
+            echo "::warning::mesa smoke skipped: $rootfs or $script missing"
+            exit 0
+          fi
+          mkdir -p "$CI_LOG_DIR"
+          ACCEL=kvm ROOTFS_BUS=virtio TIMEOUT="${KVM_TIMEOUT}" \
+            SERIAL_LOG="$CI_LOG_DIR/mesa.log" \
+            python3 "$script" esp
+
+      - name: Wayland smoke (KVM)
+        id: wayland
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          case "${SKIP_ROOTFS:-false}" in
+            true|True|TRUE|1|yes) echo "::warning::wayland smoke skipped (skip_rootfs)"; exit 0 ;;
+          esac
+          script=repos/kernel-tests/qemu/wayland-smoke.py
+          rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
+          if [ ! -f "$rootfs" ] || [ ! -f "$script" ]; then
+            echo "::warning::wayland smoke skipped: $rootfs or $script missing"
+            exit 0
+          fi
+          mkdir -p "$CI_LOG_DIR"
+          ACCEL=kvm ROOTFS_BUS=virtio TIMEOUT="${KVM_TIMEOUT}" \
+            SERIAL_LOG="$CI_LOG_DIR/wayland.log" \
+            python3 "$script" esp
+
+      - name: Secure Boot smoke (KVM, optional tools)
+        id: secureboot
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          script=repos/kernel-tests/qemu/secureboot-smoke.py
+          if [ ! -f "$script" ]; then
+            echo "::warning::secureboot smoke skipped: $script missing"
+            exit 0
+          fi
+          if [ -f cache/tools/env.sh ]; then
+            # shellcheck disable=SC1091
+            source cache/tools/env.sh
+          fi
+          resolve_tool() {
+            local name="$1"
+            if command -v "$name" >/dev/null 2>&1; then
+              command -v "$name"
+              return 0
+            fi
+            for base in "${SB_TOOLS_DIR:-}" "$PWD/cache/tools/root/usr/bin" "$PWD/cache/tools/root/bin" "$PWD/cache/tools/root"; do
+              if [ -n "$base" ] && [ -x "$base/$name" ]; then
+                printf '%s\n' "$base/$name"
+                return 0
+              fi
+            done
+            return 1
+          }
+          missing=""
+          for tool in openssl sbsign sbverify virt-fw-vars; do
+            if ! resolve_tool "$tool" >/dev/null 2>&1; then
+              missing="$missing $tool"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::secureboot smoke skipped: missing tools:$missing"
+            exit 0
+          fi
+          sb_code="${SECBOOT_OVMF_CODE:-}"
+          if [ -z "$sb_code" ]; then
+            for candidate in \
+              /usr/share/edk2/x64/OVMF_CODE.secboot.4m.fd \
+              /usr/share/OVMF/OVMF_CODE_4M.secboot.fd \
+              /usr/share/OVMF/OVMF_CODE.secboot.fd; do
+              if [ -f "$candidate" ]; then
+                sb_code="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$sb_code" ] || [ ! -f "$sb_code" ]; then
+            echo "::warning::secureboot smoke skipped: Secure Boot OVMF firmware not found"
+            exit 0
+          fi
+          if [ -z "${OVMF_VARS:-}" ] || [ ! -f "$OVMF_VARS" ]; then
+            echo "::warning::secureboot smoke skipped: OVMF_VARS not found"
+            exit 0
+          fi
+          mkdir -p "$CI_LOG_DIR/secureboot"
+          OVMF_CODE="$sb_code" OVMF_VARS="$OVMF_VARS" ACCEL=kvm TIMEOUT=90 \
+            SB_WORK_DIR="$PWD/cache/sb" SB_LOG_DIR="$CI_LOG_DIR/secureboot" \
+            python3 "$script" esp
+
+      - name: TPM smoke (KVM, requires swtpm)
+        id: tpm
+        if: ${{ env.FULL_MATRIX != 'true' }}
+        continue-on-error: true
+        run: |
+          script=repos/kernel-tests/qemu/tpm-smoke.py
+          if [ ! -f "$script" ]; then
+            echo "::warning::tpm smoke skipped: $script missing"
+            exit 0
+          fi
+          cpio_file=esp/EFI/BOOT/initramfs.cpio
+          cpio_listing=""
+          if [ -f "$cpio_file" ]; then
+            cpio_listing="$(cpio -it < "$cpio_file" 2>/dev/null || true)"
+          fi
+          if ! grep -qxF -- bin/busybox <<<"$cpio_listing" && ! grep -qxF -- ./bin/busybox <<<"$cpio_listing"; then
+            echo "::warning::tpm smoke skipped: initramfs lacks bin/busybox"
+            exit 0
+          fi
+          if [ -f cache/tools/env.sh ]; then
+            # shellcheck disable=SC1091
+            source cache/tools/env.sh
+          fi
+          resolve_tool() {
+            local name="$1"
+            if command -v "$name" >/dev/null 2>&1; then
+              command -v "$name"
+              return 0
+            fi
+            for base in "$PWD/cache/tools/root/usr/bin" "$PWD/cache/tools/root/bin" "$PWD/cache/tools/root"; do
+              if [ -x "$base/$name" ]; then
+                printf '%s\n' "$base/$name"
+                return 0
+              fi
+            done
+            return 1
+          }
+          swtpm_bin="${SWTPM:-}"
+          if [ -n "$swtpm_bin" ]; then
+            if ! command -v "$swtpm_bin" >/dev/null 2>&1 && [ ! -x "$swtpm_bin" ]; then
+              echo "::warning::tpm smoke skipped: SWTPM=$swtpm_bin is not executable"
+              exit 0
+            fi
+          else
+            swtpm_bin="$(resolve_tool swtpm || true)"
+            if [ -z "$swtpm_bin" ]; then
+              echo "::warning::tpm smoke skipped: swtpm not found"
+              exit 0
+            fi
+          fi
+          mkdir -p "$CI_LOG_DIR/tpm"
+          TPM_WORK_DIR="$PWD/cache/sb" TPM_LOG_DIR="$CI_LOG_DIR/tpm" \
+            SWTPM="$swtpm_bin" ACCEL=kvm TIMEOUT=90 \
+            python3 "$script" esp
+
+      - name: Fail if any KVM release step failed
+        if: always()
+        run: |
+          failed=0
+          for outcome in \
+            "${{ steps.full_matrix.outcome }}" \
+            "${{ steps.f6_container.outcome }}" \
+            "${{ steps.f6_login.outcome }}" \
+            "${{ steps.mesa.outcome }}" \
+            "${{ steps.wayland.outcome }}" \
+            "${{ steps.secureboot.outcome }}" \
+            "${{ steps.tpm.outcome }}"; do
+            if [ "$outcome" = "failure" ]; then
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "one or more KVM release smokes failed" >&2
+            exit 1
+          fi
+
+      - name: Upload KVM logs and ESP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kvm-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            cache/logs/ci-kvm/
+            esp/
+            target/kernel-tests/
+          if-no-files-found: warn

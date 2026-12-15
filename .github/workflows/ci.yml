@@ -1,0 +1,420 @@
+# Hosted TCG CI for the Kavrion kernel workspace.
+#
+# The workflows live in the kavrion/workspace repository because Actions only
+# reads .github/workflows from the repository root and the workspace owns the
+# root Cargo manifest and scripts. Sibling repositories (repos/, libs/, vendor/)
+# are separate repositories ignored by this repo; every job syncs them with
+# scripts/sync-repos.sh before running cargo or the QEMU smokes.
+#
+# Required access: contents: read. Syncing private sibling repositories needs
+# the KAVRION_SYNC_TOKEN secret (PAT or GitHub App token with contents: read on
+# kavrion/kernel*, kavrion/libs and kavrion/vendor). When the secret is unset
+# the job falls back to github.token, which is enough for public repositories.
+
+name: ci
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: "1"
+
+jobs:
+  fmt:
+    name: fmt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Check formatting
+        run: |
+          source scripts/env.sh
+          cargo fmt --check
+
+  clippy-workspace:
+    name: clippy workspace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Clippy workspace
+        run: |
+          source scripts/env.sh
+          cargo clippy --workspace --all-targets --offline -- -D warnings
+
+  clippy-uefi:
+    name: clippy uefi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Clippy UEFI stub
+        run: |
+          source scripts/env.sh
+          cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi --bin kernel-uefi --offline -- -D warnings
+
+  test:
+    name: test workspace
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Test workspace
+        run: |
+          source scripts/env.sh
+          cargo test --workspace --offline
+
+  release-image:
+    name: release image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            busybox-static cpio binutils gcc tar zstd
+
+      - name: Prepare busybox fixture
+        run: |
+          if command -v busybox >/dev/null 2>&1; then
+            mkdir -p repos/kernel-tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+          else
+            echo "::warning::busybox not available; initramfs will omit the busybox fixture"
+          fi
+
+      - name: Build release image
+        run: |
+          source scripts/env.sh
+          cargo xtask image --release --offline
+          test -f esp/EFI/BOOT/BOOTX64.EFI
+          test -f esp/EFI/BOOT/initramfs.cpio
+          test -f target/x86_64-unknown-uefi/release/kernel-uefi.efi
+
+      - name: Upload ESP and PE artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-image
+          path: |
+            esp/
+            target/x86_64-unknown-uefi/release/kernel-uefi.efi
+          if-no-files-found: warn
+
+  tcg-smokes:
+    name: TCG smokes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout workspace
+        uses: actions/checkout@v4
+
+      - name: Sync sibling repositories
+        env:
+          SYNC_TOKEN: ${{ secrets.KAVRION_SYNC_TOKEN || github.token }}
+          GIT_TERMINAL_PROMPT: "0"
+        run: |
+          if [ -n "${SYNC_TOKEN:-}" ]; then
+            export GIT_CONFIG_COUNT=1
+            export GIT_CONFIG_KEY_0="url.https://x-access-token:${SYNC_TOKEN}@github.com/.insteadOf"
+            export GIT_CONFIG_VALUE_0="https://github.com/"
+          fi
+          bash scripts/sync-repos.sh
+
+      - name: Install Rust 1.100.0
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy, rust-src, llvm-tools-preview
+          targets: x86_64-unknown-none, x86_64-unknown-uefi
+
+      - name: Install QEMU and host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qemu-system-x86 ovmf python3 gcc cpio zstd tar fakeroot \
+            e2fsprogs util-linux gdisk busybox-static binutils openssl file
+
+      - name: Select OVMF firmware
+        run: |
+          code=""
+          vars=""
+          for pair in \
+            "/usr/share/OVMF/OVMF_CODE_4M.fd:/usr/share/OVMF/OVMF_VARS_4M.fd" \
+            "/usr/share/OVMF/OVMF_CODE.fd:/usr/share/OVMF/OVMF_VARS.fd" \
+            "/usr/share/edk2/x64/OVMF_CODE.4m.fd:/usr/share/edk2/x64/OVMF_VARS.4m.fd"; do
+            c="${pair%%:*}"
+            v="${pair#*:}"
+            if [ -f "$c" ] && [ -f "$v" ]; then
+              code="$c"
+              vars="$v"
+              break
+            fi
+          done
+          if [ -z "$code" ]; then
+            echo "OVMF firmware not found" >&2
+            exit 1
+          fi
+          echo "OVMF_CODE=$code" >> "$GITHUB_ENV"
+          echo "OVMF_VARS=$vars" >> "$GITHUB_ENV"
+          echo "Using OVMF_CODE=$code OVMF_VARS=$vars"
+
+      - name: Prepare busybox fixture
+        run: |
+          if command -v busybox >/dev/null 2>&1; then
+            mkdir -p repos/kernel-tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+          else
+            echo "::warning::busybox not available; busybox-based smokes will be skipped"
+          fi
+
+      - name: Build release image
+        run: |
+          source scripts/env.sh
+          cargo xtask image --release --offline
+          test -f esp/EFI/BOOT/BOOTX64.EFI
+          test -f esp/EFI/BOOT/initramfs.cpio
+          mkdir -p target/ci-logs
+
+      - name: Smoke poll (TCG)
+        id: poll
+        continue-on-error: true
+        env:
+          ACCEL: tcg
+          TIMEOUT: "120"
+          SERIAL_LOG: target/ci-logs/poll-serial.log
+        run: |
+          mkdir -p target/ci-logs
+          python3 repos/kernel-tests/qemu/poll-smoke.py esp
+
+      - name: Smoke filemap (TCG)
+        id: filemap
+        continue-on-error: true
+        env:
+          ACCEL: tcg
+          TIMEOUT: "120"
+          SERIAL_LOG: target/ci-logs/filemap-serial.log
+        run: |
+          mkdir -p target/ci-logs
+          python3 repos/kernel-tests/qemu/filemap-smoke.py esp
+
+      - name: Smoke pty (TCG)
+        id: pty
+        continue-on-error: true
+        env:
+          ACCEL: tcg
+          TIMEOUT: "120"
+          SERIAL_LOG: target/ci-logs/pty-serial.log
+        run: |
+          mkdir -p target/ci-logs
+          cpio_file=esp/EFI/BOOT/initramfs.cpio
+          listing="$(cpio -it < "$cpio_file" 2>/dev/null || true)"
+          for entry in usr/bin/bash lib64/ld-linux-x86-64.so.2 usr/lib/libc.so.6 usr/lib/libreadline.so.8 usr/lib/libncursesw.so.6; do
+            if ! grep -qxF -- "$entry" <<<"$listing" && ! grep -qxF -- "./$entry" <<<"$listing"; then
+              echo "::warning::pty-smoke skipped: initramfs lacks $entry (cache/rootfs fixture unavailable in hosted CI)"
+              exit 0
+            fi
+          done
+          python3 repos/kernel-tests/qemu/pty-smoke.py esp
+
+      - name: Smoke ptyjob (TCG)
+        id: ptyjob
+        continue-on-error: true
+        env:
+          ACCEL: tcg
+          TIMEOUT: "120"
+          SERIAL_LOG: target/ci-logs/ptyjob-serial.log
+        run: |
+          mkdir -p target/ci-logs
+          cpio_file=esp/EFI/BOOT/initramfs.cpio
+          listing="$(cpio -it < "$cpio_file" 2>/dev/null || true)"
+          for entry in bin/ptyjob usr/bin/bash lib64/ld-linux-x86-64.so.2 usr/lib/libc.so.6 usr/lib/libreadline.so.8 usr/lib/libncursesw.so.6; do
+            if ! grep -qxF -- "$entry" <<<"$listing" && ! grep -qxF -- "./$entry" <<<"$listing"; then
+              echo "::warning::ptyjob-smoke skipped: initramfs lacks $entry (cache/rootfs closure unavailable in hosted CI)"
+              exit 0
+            fi
+          done
+          python3 repos/kernel-tests/qemu/ptyjob-smoke.py esp
+
+      - name: Matrix smokes (TCG subset)
+        id: matrix
+        continue-on-error: true
+        env:
+          ACCEL: tcg
+          SCREENSHOT: "0"
+          KVM: "0"
+          TIMEOUT: "120"
+          SERIAL_LOG: target/ci-logs/matrix-serial.log
+        run: |
+          mkdir -p target/ci-logs
+          cpio_file=esp/EFI/BOOT/initramfs.cpio
+          listing="$(cpio -it < "$cpio_file" 2>/dev/null || true)"
+          has_entry() {
+            grep -qxF -- "$1" <<<"$listing" || grep -qxF -- "./$1" <<<"$listing"
+          }
+          args=(SCREENSHOT=0 KVM=0 TIMEOUT=120)
+          if ! has_entry usr/bin/bash || ! has_entry usr/bin/hello-dyn; then
+            args+=(DYN=0 BASH=0 PTY=0 PTYJOB=0 PTHREAD=0)
+          fi
+          if ! has_entry usr/bin/pthread; then
+            args+=(PTHREAD=0)
+          fi
+          if ! has_entry bin/busybox; then
+            args+=(ASH=0 OVERLAY=0 SIGNAL=0 FSMETA=0 NINEP=0 PERSIST=0 XPM=0 XPMNET=0 XPMAUR=0)
+          fi
+          if [ ! -d cache/xpm/xpm-local ]; then
+            args+=(XPM=0 XPMNET=0 XPMAUR=0)
+          fi
+          if [ ! -d cache/rootfs ]; then
+            args+=(GPG=0 TLS=0)
+          fi
+          env "${args[@]}" bash repos/kernel-tests/qemu/matrix-smoke.sh esp
+
+      - name: Fail if any TCG smoke failed
+        if: always()
+        run: |
+          failed=0
+          for outcome in \
+            "${{ steps.poll.outcome }}" \
+            "${{ steps.filemap.outcome }}" \
+            "${{ steps.pty.outcome }}" \
+            "${{ steps.ptyjob.outcome }}" \
+            "${{ steps.matrix.outcome }}"; do
+            if [ "$outcome" = "failure" ]; then
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "one or more TCG smoke steps failed" >&2
+            exit 1
+          fi
+
+      - name: Upload ESP and smoke logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tcg-smokes-artifacts
+          path: |
+            esp/
+            target/kernel-tests/
+            target/ci-logs/
+          if-no-files-found: warn

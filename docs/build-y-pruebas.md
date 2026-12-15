@@ -166,13 +166,47 @@ El wrapper cambia a un directorio neutral, usa `--manifest-path` y mantiene el
 cache normal de Cargo. Los checkouts no forman parte del workspace raíz y no se
 prueban con `cargo test --workspace`.
 
+## CI y matriz de release
+
+Los workflows viven en este repo, en `.github/workflows/`:
+
+- `ci.yml`: CI hospedada en `ubuntu-24.04` (TCG). Jobs `fmt`,
+  `clippy-workspace`, `clippy-uefi`, `test`, `release-image` y `tcg-smokes`.
+  Cada job sincroniza los repos hermanos con `scripts/sync-repos.sh`; los
+  privados necesitan el secreto `KAVRION_SYNC_TOKEN` (o un `github.token` con
+  acceso). La CI hospedada prepara `userland/build/busybox` con
+  `busybox-static` y omite con aviso los smokes que requieren fixtures locales
+  no versionados (`cache/rootfs`, `cache/xpm/xpm-local`,
+  `cache/f6/arch-rootfs.img`).
+- `ci-kvm.yml`: runner self-hosted `[self-hosted, linux, x64, kvm]` para
+  release/nightly. Construye la imagen release, exige `/dev/kvm` y ejecuta F6
+  contenedor y login serie si existe `cache/f6/arch-rootfs.img`, Mesa y Wayland
+  si existen scripts e imagen, y Secure Boot/TPM si están sus herramientas
+  (`cache/tools/root` o `PATH`, `swtpm`). Entradas de `workflow_dispatch`:
+  `timeout`, `full_matrix`, `skip_rootfs`. El checkout usa `clean: false` para
+  conservar `cache/` en el runner.
+
+La matriz de release equivalente en local es:
+
+```bash
+scripts/ci-release-matrix.sh
+FULL=1 DIST=1 SECUREBOOT=1 TPM=1 scripts/ci-release-matrix.sh
+```
+
+Escribe un log por paso en `cache/logs/release-matrix-<timestamp>`, resume
+PASS/FAIL/SKIP y devuelve código distinto de cero si algo falla. No ejecuta
+`git` ni requiere `sudo`. El detalle de jobs, secretos, etiquetas, fixtures y
+variables está en
+[`../repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md).
+
 ## Verificación mínima
 
 | Comprobación | Comando | Señal |
 |---|---|---|
 | Toolchain | `rustc --version` | `rustc 1.100.0`. |
-| Host | `cargo test --workspace` | Código 0; 1833 tests de referencia. |
-| Stub UEFI | `cargo xtask image` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
+| Host | `cargo test --workspace --offline` | Código 0; tests de host en verde. |
+| Stub UEFI | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
-| Release de fuentes | `cargo xtask dist` | Tarball y `SHA256SUMS` en `dist/`. |
+| Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
+| Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |
