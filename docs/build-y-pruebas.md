@@ -33,8 +33,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia de la última validación (2026-12-13) es de 1833 tests de host; el
-número exacto lo imprime `cargo test`. No uses `--all-features` en el workspace:
+La referencia de la última validación (2026-12-16) está en verde (921 tests en
+el crate `kernel`; el número exacto del workspace lo imprime `cargo test`). No
+uses `--all-features` en el workspace:
 activa la feature `uefi` del crate `kernel` para el host. El stub se compila
 aparte con su target.
 
@@ -166,6 +167,31 @@ El wrapper cambia a un directorio neutral, usa `--manifest-path` y mantiene el
 cache normal de Cargo. Los checkouts no forman parte del workspace raíz y no se
 prueban con `cargo test --workspace`.
 
+## Empaquetado, instalador e ISO
+
+El empaquetado real, el repositorio local `kavrion.db`, el instalador
+`xinstall`, los scripts `x` portados de equislinux y el perfil ISO viven en
+`repos/kernel-packaging`:
+
+```bash
+# Construir .xp con xpkg y el repositorio local cache/kavrion-repo/repo/
+bash repos/kernel-packaging/tools/build-packages.sh
+
+# Comprobaciones de empaquetado (sin root/red/QEMU)
+bash repos/kernel-packaging/tests/run.sh
+
+# Plan del instalador
+X_DRY=1 X_INSTALL_JSON=/tmp/x-install.json \
+  bash repos/kernel-packaging/installer/install.sh
+
+# ISO (host con mkarchiso y root)
+bash repos/kernel-packaging/iso/build-iso.sh
+```
+
+Detalle completo en
+[`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md)
+y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
+
 ## CI y matriz de release
 
 Los workflows viven en este repo, en `.github/workflows/`:
@@ -205,8 +231,11 @@ variables está en
 |---|---|---|
 | Toolchain | `rustc --version` | `rustc 1.100.0`. |
 | Host | `cargo test --workspace --offline` | Código 0; tests de host en verde. |
-| Stub UEFI | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
+| Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
+| Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
+| Empaquetado | `bash repos/kernel-packaging/tests/run.sh` | `kernel-packaging: ok`. |
+| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 5 `.xp`. |
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
 | Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
 | Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |
