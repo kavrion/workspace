@@ -4,10 +4,13 @@ Portal de documentación del workspace de build del kernel de Kavrion/X Linux.
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-13): F0-F5 cerrados en VM (F4.4 Mesa/EGL
-diferido), F6 alcanza `multi-user.target` con systemd 262 y la última validación
-registra 1833 tests de host en verde. El detalle y los pendientes están en
-[`estado-y-roadmap.md`](estado-y-roadmap.md).
+Estado de referencia (2026-12-16): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
+con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System`. El
+empaquetado con `xpkg`/`xpm`, el instalador `xinstall` y el perfil ISO están en
+`repos/kernel-packaging`. La última validación de kernel registra 921 tests en
+el crate `kernel` (workspace completo en verde); el detalle y los pendientes
+están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Necesitas / empieza por
 
@@ -19,6 +22,7 @@ registra 1833 tests de host en verde. El detalle y los pendientes están en
 | Compilar, testear y arrancar en QEMU | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
 | Ver estado y pendientes | [`estado-y-roadmap.md`](estado-y-roadmap.md) | [`tecnica.md`](tecnica.md) |
 | Integrar `xpm` o `xpkg` | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) |
+| Empaquetar, instalar o construir ISO | [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) | [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
 | Actualizar dependencias externas | [`../vendor/docs/actualizacion.md`](../vendor/docs/actualizacion.md) | [`../vendor/docs/README.md`](../vendor/docs/README.md) |
 | Distribuir o revisar la licencia | [`licencia.md`](licencia.md) | [`../LICENSE`](../LICENSE) |
 
