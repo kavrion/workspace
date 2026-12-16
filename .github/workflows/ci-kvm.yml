@@ -34,10 +34,6 @@ on:
         description: "Set to true to skip the F6, Mesa and Wayland rootfs smokes"
         required: false
         default: "false"
-  schedule:
-    - cron: "30 3 * * *"
-  push:
-    branches: [main, dev]
 
 permissions:
   contents: read
