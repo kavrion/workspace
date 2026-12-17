@@ -6,15 +6,18 @@ desarrollan el detalle operativo y de mantenimiento.
 
 Estado de referencia (2026-12-17): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
-con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` (~41 s),
-con red validada (netlink `ROUTE`/`NETLINK_GENERIC`, `lo`/`eth0` en sysfs/uevent
-con `IFINDEX`, NetworkManager gestionando ambas interfaces y DHCP del kernel
-`10.0.2.15/24`) y branding Kavrion con login `x`/`kavrion` en tty1 y zsh. El
-empaquetado con `xpkg`/`xpm`, el instalador `xinstall` y el perfil ISO están en
-`repos/kernel-packaging`. Sin CI remoto: la validación es local (workspace en
-verde, `cargo fmt --check`, clippy host + UEFI y tests de `kernel-packaging`).
-El detalle, las limitaciones y los pendientes obligatorios del propietario están
-en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` en ~28 s
+de pared (~25 s de usuarios; la caché de directorios ext4 redujo el arranque
+anterior de ~41 s), con identidad Kavrion (`uname` 0.1.0-kavrion, hostnamectl
+OS Kavrion) manteniendo sysname `Linux`, red validada (netlink `ROUTE`/
+`NETLINK_GENERIC`, `lo`/`eth0` en sysfs/uevent con `IFINDEX`, NetworkManager
+habilitado por defecto y DHCP del kernel `10.0.2.15/24`) y branding Kavrion con
+login `x`/`kavrion` en tty1 y zsh. El empaquetado con `xpkg`/`xpm`, el instalador
+`xinstall` (con validación post-instalación y autoinstalación `cidata`) y el
+perfil ISO están en `repos/kernel-packaging`. Sin CI remoto: la validación es
+local (workspace en verde, `cargo fmt --check`, clippy host + UEFI y tests de
+`kernel-packaging`). El detalle, las limitaciones y los pendientes obligatorios
+del propietario están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Necesitas / empieza por
 

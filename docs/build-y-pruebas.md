@@ -150,9 +150,10 @@ Sin `F6_SYSTEMD`, el smoke monta la imagen y prueba `chroot` y un binario
 dinámico. Con `F6_SYSTEMD=1` arranca systemd como PID 1 y exige
 `Startup finished in`, el marcador de arranque completado que acompaña a
 `multi-user.target`. La validación final del arranque instalado sobre QEMU/OVMF
-usa la imagen `cache/live-test/target.qcow2` y deja el log en
-`cache/live-test/final3-serial.log` (~41 s hasta `Multi-User System`, 0 unidades
-fallidas). El estado actual está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+usa la imagen `cache/live-test/install-target.qcow2` y deja el log en
+`cache/live-test/final4-serial.log` (~28 s de pared hasta login; `Startup
+finished in 250ms (kernel) + 24.897s (userspace) = 25.148s`). El estado actual
+está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Checkouts de integración `xpm` y `xpkg`
 
@@ -217,8 +218,10 @@ Validación local de referencia (2026-12-17):
 
 - `cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
   tests de `kernel-packaging`: OK.
-- QEMU/OVMF final sobre la imagen instalada: ~41 s hasta `Multi-User System`,
-  0 unidades fallidas, sin crash de GLib; único `kernel: enosys 467` benigno.
+- QEMU/OVMF final sobre la imagen instalada: ~28 s de pared hasta login (`250ms` kernel + `24.897s` userspace),
+  validación post-instalación superada (`polkit.service` falla en el perfil
+  `core` mínimo, limitación conocida), sin crash de GLib; único `kernel: enosys
+  467` benigno.
 - Imagen `cache/live-test/target.qcow2` y log
   `cache/live-test/final3-serial.log`.
 

@@ -11,9 +11,9 @@ repo, indexada en [`tecnica.md`](tecnica.md).
 | Fases F0-F4.4 | Cerradas en VM; Mesa llvmpipe y sesión Wayland genérica verdes sin shim. |
 | F5 / F6 | Cerradas en VM: NVMe, xHCI, e1000e, IOMMU, TPM2, KMA-M3, sandbox real, systemd 262 hasta `multi-user.target`, login serie y login interactivo. |
 | Red e interfaces | Netlink `ROUTE` completo (dumps, ACK/DONE, mutaciones, grupos y opciones) y `NETLINK_GENERIC`; `lo` y `eth0` publicados en sysfs/uevent con `IFINDEX`; NetworkManager arranca y gestiona `lo`/`eth0` como `connected` (`externally`); DHCP del kernel `10.0.2.15/24`, gw `10.0.2.2` y DNS `10.0.2.3`; `ip a`/`ip route`, HTTP y TCP contra `10.0.2.2` validados. |
-| Arranque instalado | Initramfs oficial (copia `/etc/resolv.conf` a la raíz), KBI y `systemd-boot` con `root=UUID=...` validados en QEMU/OVMF hasta `Multi-User System` (~41 s); 0 unidades fallidas, sin crash GLib; único `kernel: enosys 467` benigno. |
+| Arranque instalado | Initramfs oficial (copia `/etc/resolv.conf` a la raíz), KBI y `systemd-boot` con `root=UUID=...` validados en QEMU/OVMF hasta `Multi-User System` en ~28 s de pared (`250ms` kernel + `24.897s` userspace; antes ~41 s), con identidad Kavrion y sysname `Linux`; NetworkManager habilitado y conectado, sin crash GLib y solo `kernel: enosys 467` benigno. |
 | Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `tools/build-packages.sh` genera `.xp` y repo local `kavrion.db` con `kavrion-scripts`, `xpm` y `xpkg`. |
-| Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager, perfiles y autoinstalación por `cidata`; branding Kavrion en `os-release`/`issue`/systemd y login `x`/`kavrion` con zsh. |
+| Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto (opt-out JSON/entorno), perfiles, autoinstalación por `cidata` y validación post-instalación (`installer/validate.sh`, aborta antes de `KAVRION_INSTALL_DONE`); branding Kavrion en `os-release`/`issue`/systemd y login `x`/`kavrion` con zsh. |
 | ISO | Perfil `mkarchiso` y `build-iso.sh` listos; falta construir la ISO real y validar la instalación limpia desde el medio. |
 | Tests de host | Workspace en verde en la última validación local (`cargo test --workspace --offline`); `kernel-packaging/tests/run.sh` en verde; `cargo fmt --check` y clippy host + UEFI limpios. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local es `scripts/ci-release-matrix.sh`. |
@@ -36,30 +36,55 @@ como `connected` (`externally`); DHCP del kernel con `10.0.2.15/24`, gateway
 funcionan. La corrección de la completion de poll/epoll/deadlines (usaba el slot
 del hilo en vez del líder del grupo) eliminó el crash de GLib/NetworkManager y
 los falsos `POLLNVAL`. Artefactos de la última validación:
-`cache/live-test/target.qcow2` y `cache/live-test/final3-serial.log` (~41 s hasta
-`Multi-User System`, 0 unidades fallidas).
+`cache/live-test/install-target.qcow2` y `cache/live-test/final4-serial.log`
+(~28 s de pared hasta login; `Startup finished in 250ms (kernel) + 24.897s
+(userspace) = 25.148s`). La instalación offline `core` y la autoinstalación con
+`cidata` pasaron la validación post-instalación; el detalle está en
+`repos/kernel-packaging/docs/instalador-y-iso.md`.
+
+## Identidad y tiempo de arranque (2026-12-17)
+
+- Identidad: `kernel-abi/src/identity.rs` centraliza `SYSNAME="Linux"`,
+  `RELEASE="0.1.0-kavrion"`, `VERSION="#1 Kavrion 0.1.0"` y `VERSION_LINE`.
+  `uname -a` muestra `Linux kavrion 0.1.0-kavrion #1 Kavrion 0.1.0 x86_64
+  GNU/Linux`; `hostnamectl` muestra `Operating System: Kavrion` y `Kernel:
+  Linux 0.1.0-kavrion`; `/proc/sys/kernel/osrelease` es `0.1.0-kavrion`. El
+  sysname sigue siendo `Linux` para glibc/systemd/NetworkManager/iproute2.
+  systemd mantiene el aviso/taint `old-kernel` porque el número `0.1.0` es menor
+  que 5.14; es benigno y no rompe la compatibilidad.
+- Arranque: `kernel-fs/src/ext4_fs/dir_cache.rs` añade una caché de entradas de
+  directorio por montaje (LRU de 16384 entradas, invalidada en mutaciones) y
+  `inode_cache` usa referencias débiles; `ext4-ro` expone `readdir_inode(ino)`.
+  En VM, `stat` de `/usr/bin/ls` pasó de 1.004 ms a 0.068 ms y
+  `scandir+stat` de `/usr/bin` de 1365.6 ms a 186.7 ms. Fases medidas: firmware
+  load 0.506 s, kernel-uefi start 0.633 s, kernel boot ok 0.640 s, entering
+  userland 0.816 s, systemd start 1.163 s, local-fs 11.793 s, sysinit 22.375 s,
+  basic 22.881 s, multi-user 25.879 s, login prompt 26.288 s.
 
 ## Pendientes
 
 ### Obligatorios del propietario
 
-1. **Identidad del kernel:** `hostnamectl`/`uname` muestran Linux 0.1.0; debe
-   identificarse como Kavrion sin romper la compatibilidad Linux (systemd,
-   glibc, NetworkManager, iproute2).
-2. **Tiempo de arranque del kernel:** medir por fases y reducirlo; hoy son
-   ~41 s totales con userspace dominante y ~0.2-0.25 s de kernel.
-3. **Instalación completa vía `xinstall`:** garantizar todo lo que contempla
-   (paquetes, servicios, bootloader, usuario, NetworkManager, perfiles y
-   autoinstalación) sin fallos silenciosos y con validación post-instalación.
+1. **Identidad del kernel:** cerrado (2026-12-17) con
+   `kernel-abi/src/identity.rs`; `uname`/`hostnamectl` identifican Kavrion y el
+   sysname sigue siendo `Linux`.
+2. **Tiempo de arranque del kernel:** cerrado (2026-12-17); medido por fases y
+   reducido de ~41 s a ~28 s de pared (~25 s de userspace, ~0.25 s de kernel)
+   con la caché de directorios ext4.
+3. **Instalación completa vía `xinstall`:** cerrado (2026-12-17) con
+   `installer/validate.sh`, fallos fatales, NetworkManager por defecto,
+   autoinstalación estricta y E2E `core` + `cidata` validados.
 
 ### Limitaciones conocidas
 
 - `ping` falla porque faltan sockets ICMP `SOCK_DGRAM`/`SOCK_RAW`.
 - El DNS externo (`example.com`) no es verificable porque el host no resuelve.
 - LUKS y btrfs están fuera del MVP (raíz ext4).
-- Taint `old-kernel` por `uname` 0.1.0.
+- Aviso/taint `old-kernel` de systemd por el número de versión `0.1.0`
+  (menor que el umbral 5.14); benigno, la identidad ya es Kavrion.
 - polkit y las ACL de journal tienen limitaciones conocidas.
-- Construir y validar la ISO real con `mkarchiso` sigue pendiente.
+- Construir y validar la ISO real con `mkarchiso` sigue pendiente; el perfil
+  `full`/escritorios no se validó E2E offline (el repo local offline es `core`).
 - Cablear `source=()` reproducible en `kernel-packaging/PKGBUILD` desde el
   tarball de `xtask dist` sigue pendiente; el release de fuentes no está firmado.
 - La integración de `xpm`/`xpkg` en `feature/kavrion-kernel` la revisa el
