@@ -92,10 +92,10 @@ aceptan `OVMF_CODE` y `OVMF_VARS`.
 
 Las compilaciones y el laboratorio escriben fuera del control de versiones:
 `target/` (artefactos y logs), `esp/` (imagen UEFI e initramfs), `dist/` (tarball
-de fuentes y sumas) y `cache/` (bootstrap Arch, imágenes ext4, shim y logs del
-laboratorio F6, además de fixtures de userland). La responsabilidad y la
-política de versionado de cada ruta están en
-[`estructura.md`](estructura.md).
+de fuentes y sumas) y `cache/` (bootstrap Arch, imágenes ext4, imágenes qcow2 de
+la VM, shim, fixtures de userland y logs del laboratorio F6 y de
+`cache/live-test/`). La responsabilidad y la política de versionado de cada ruta
+están en [`estructura.md`](estructura.md).
 
 ## Red
 

@@ -33,9 +33,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia de la última validación (2026-12-16) está en verde (921 tests en
-el crate `kernel`; el número exacto del workspace lo imprime `cargo test`). No
-uses `--all-features` en el workspace:
+La referencia de la última validación local (2026-12-17) está en verde:
+`cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
+tests de `kernel-packaging`. El número exacto de tests del workspace lo imprime
+`cargo test`. No uses `--all-features` en el workspace:
 activa la feature `uefi` del crate `kernel` para el host. El stub se compila
 aparte con su target.
 
@@ -148,8 +149,10 @@ F6_SYSTEMD=1 python3 repos/kernel-tests/qemu/f6-rootfs-smoke.py esp
 Sin `F6_SYSTEMD`, el smoke monta la imagen y prueba `chroot` y un binario
 dinámico. Con `F6_SYSTEMD=1` arranca systemd como PID 1 y exige
 `Startup finished in`, el marcador de arranque completado que acompaña a
-`multi-user.target`. El estado actual está en
-[`estado-y-roadmap.md`](estado-y-roadmap.md).
+`multi-user.target`. La validación final del arranque instalado sobre QEMU/OVMF
+usa la imagen `cache/live-test/target.qcow2` y deja el log en
+`cache/live-test/final3-serial.log` (~41 s hasta `Multi-User System`, 0 unidades
+fallidas). El estado actual está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Checkouts de integración `xpm` y `xpkg`
 
@@ -192,27 +195,13 @@ Detalle completo en
 [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md)
 y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
 
-## CI y matriz de release
+## Validación local y matriz de release
 
-Los workflows viven en este repo, en `.github/workflows/`:
+No hay CI remota: todas las pruebas, builds y verificaciones se ejecutan en
+local. Los workflows de `.github/workflows/` se conservan solo para disparo
+manual (`workflow_dispatch`) y no son dependencia del proyecto.
 
-- `ci.yml`: CI hospedada en `ubuntu-24.04` (TCG). Jobs `fmt`,
-  `clippy-workspace`, `clippy-uefi`, `test`, `release-image` y `tcg-smokes`.
-  Cada job sincroniza los repos hermanos con `scripts/sync-repos.sh`; los
-  privados necesitan el secreto `KAVRION_SYNC_TOKEN` (o un `github.token` con
-  acceso). La CI hospedada prepara `userland/build/busybox` con
-  `busybox-static` y omite con aviso los smokes que requieren fixtures locales
-  no versionados (`cache/rootfs`, `cache/xpm/xpm-local`,
-  `cache/f6/arch-rootfs.img`).
-- `ci-kvm.yml`: runner self-hosted `[self-hosted, linux, x64, kvm]` para
-  release/nightly. Construye la imagen release, exige `/dev/kvm` y ejecuta F6
-  contenedor y login serie si existe `cache/f6/arch-rootfs.img`, Mesa y Wayland
-  si existen scripts e imagen, y Secure Boot/TPM si están sus herramientas
-  (`cache/tools/root` o `PATH`, `swtpm`). Entradas de `workflow_dispatch`:
-  `timeout`, `full_matrix`, `skip_rootfs`. El checkout usa `clean: false` para
-  conservar `cache/` en el runner.
-
-La matriz de release equivalente en local es:
+La matriz de release en local es:
 
 ```bash
 scripts/ci-release-matrix.sh
@@ -221,9 +210,17 @@ FULL=1 DIST=1 SECUREBOOT=1 TPM=1 scripts/ci-release-matrix.sh
 
 Escribe un log por paso en `cache/logs/release-matrix-<timestamp>`, resume
 PASS/FAIL/SKIP y devuelve código distinto de cero si algo falla. No ejecuta
-`git` ni requiere `sudo`. El detalle de jobs, secretos, etiquetas, fixtures y
-variables está en
+`git` ni requiere `sudo`. El detalle de pasos, fixtures y variables está en
 [`../repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md).
+
+Validación local de referencia (2026-12-17):
+
+- `cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
+  tests de `kernel-packaging`: OK.
+- QEMU/OVMF final sobre la imagen instalada: ~41 s hasta `Multi-User System`,
+  0 unidades fallidas, sin crash de GLib; único `kernel: enosys 467` benigno.
+- Imagen `cache/live-test/target.qcow2` y log
+  `cache/live-test/final3-serial.log`.
 
 ## Verificación mínima
 
@@ -231,6 +228,7 @@ variables está en
 |---|---|---|
 | Toolchain | `rustc --version` | `rustc 1.100.0`. |
 | Host | `cargo test --workspace --offline` | Código 0; tests de host en verde. |
+| Formato y lint | `cargo fmt --check` y clippy host + UEFI con `-D warnings` | Sin avisos. |
 | Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
