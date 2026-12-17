@@ -15,6 +15,8 @@ kernel compuesto por repositorios independientes.
   librerías en `libs/<librería>`.
 - El lugar donde viven la toolchain, `vendor/`, los scripts de sincronización e
   integración y la documentación del workspace.
+- El MVP de X Linux se instala con raíz ext4, systemd 262, `systemd-boot` + KBI,
+  branding Kavrion y `xpm`/`xpkg`/`xinstall`; LUKS y btrfs quedan fuera.
 
 ## Qué no es
 
@@ -27,10 +29,11 @@ kernel compuesto por repositorios independientes.
 - No es un repositorio de distribución ni un release firmado. La distribución
   de fuentes se genera con `cargo xtask dist`; la firma del release sigue
   pendiente.
-- La CI vive en este repo (`.github/workflows/ci.yml` hospedada TCG y
-  `.github/workflows/ci-kvm.yml` self-hosted KVM) y en local con
-  `scripts/ci-release-matrix.sh`; los fixtures pesados de laboratorio
-  (`cache/`) siguen fuera de git y se aprovisionan en el runner o en local.
+- No tiene CI remota automática: las pruebas, builds y verificaciones se hacen
+  en local. Los workflows de `.github/workflows/` quedan solo con disparo manual
+  (`workflow_dispatch`); la matriz local es `scripts/ci-release-matrix.sh` y los
+  fixtures pesados de laboratorio (`cache/`) siguen fuera de git.
+- No incluye LUKS ni btrfs en el MVP: la raíz del sistema es ext4.
 
 ## Repos de componentes
 
@@ -47,8 +50,8 @@ crate participa en el workspace raíz.
 | `repos/kernel-fs` | VFS y filesystems: tmpfs, procfs, devtmpfs, ext4, 9p, overlay y particiones. | Sí |
 | `repos/kernel-gfx` | Framebuffer, DRM/KMS, input y compositor. | Sí |
 | `repos/kernel-libs` | Librerías puras: cpio, ELF, PE, KMA, texto y terminal. | Sí |
-| `repos/kernel-net` | Sockets, ARP/IPv4/ICMP, UDP y TCP. | Sí |
-| `repos/kernel-packaging` | Empaquetado `kavrion-kernel`, política, KBI y firmas. | No, sin manifiesto |
+| `repos/kernel-net` | Sockets, netlink `ROUTE`/`GENERIC`, ARP/IPv4/ICMP, UDP y TCP. | Sí |
+| `repos/kernel-packaging` | Empaquetado `kavrion-kernel`, política, initramfs oficial, KBI, instalador `xinstall` e ISO. | No, sin manifiesto |
 | `repos/kernel-tests` | Smokes e2e QEMU/OVMF, fixtures y laboratorio. | No, sin manifiesto |
 | `repos/kernel-tools` | `xtask`: build, UEFI, imagen, QEMU, screenshot y dist. | Sí |
 | `repos/kernel-user` | Runtime de usuario, init y shell. | Sí |
@@ -118,6 +121,8 @@ el `vendor/` del workspace no sustituya crates.io.
 | repo de librerías | `kavrion/libs`, clonado en `libs/`. |
 | checkouts de integración | `xpm` y `xpkg`, opcionales, en `repos/`. |
 | ESP | Directorio de trabajo que emula la partición de arranque. |
+| KBI | Imagen EFI de Kavrion: `kernel.efi` con sección `.kavrion` que embebe `initramfs.cpio`; sustituye a la UKI de systemd-stub en el arranque con `systemd-boot`. |
+| MVP | Alcance mínimo instalable: raíz ext4, systemd 262, `systemd-boot` + KBI y branding Kavrion, sin LUKS ni btrfs. |
 
 El alcance de esta documentación es el workspace: sincronización, entorno,
 build, smokes, estructura y estado. El diseño interno de cada subsistema se

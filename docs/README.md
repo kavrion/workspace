@@ -4,13 +4,17 @@ Portal de documentación del workspace de build del kernel de Kavrion/X Linux.
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-16): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+Estado de referencia (2026-12-17): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
-con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System`. El
+con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` (~41 s),
+con red validada (netlink `ROUTE`/`NETLINK_GENERIC`, `lo`/`eth0` en sysfs/uevent
+con `IFINDEX`, NetworkManager gestionando ambas interfaces y DHCP del kernel
+`10.0.2.15/24`) y branding Kavrion con login `x`/`kavrion` en tty1 y zsh. El
 empaquetado con `xpkg`/`xpm`, el instalador `xinstall` y el perfil ISO están en
-`repos/kernel-packaging`. La última validación de kernel registra 921 tests en
-el crate `kernel` (workspace completo en verde); el detalle y los pendientes
-están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+`repos/kernel-packaging`. Sin CI remoto: la validación es local (workspace en
+verde, `cargo fmt --check`, clippy host + UEFI y tests de `kernel-packaging`).
+El detalle, las limitaciones y los pendientes obligatorios del propietario están
+en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Necesitas / empieza por
 

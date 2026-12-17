@@ -36,11 +36,10 @@ scripts/ci-release-matrix.sh
 FULL=1 DIST=1 scripts/ci-release-matrix.sh
 ```
 
-Los workflows de CI del workspace están en
-[`../.github/workflows/ci.yml`](../.github/workflows/ci.yml) (hospedada, TCG) y
-[`../.github/workflows/ci-kvm.yml`](../.github/workflows/ci-kvm.yml)
-(self-hosted, KVM). El detalle de jobs, secretos, etiquetas de runner y
-fixtures está en
+No hay CI remota: las pruebas, builds y verificaciones se ejecutan en local. Los
+workflows de `.github/workflows/` (`ci.yml` y `ci-kvm.yml`) se conservan solo
+para disparo manual (`workflow_dispatch`) y no son dependencia del proyecto. El
+detalle de pasos, fixtures y variables de la validación local está en
 [`../repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md).
 
 Volver al [README del workspace](../README.md).

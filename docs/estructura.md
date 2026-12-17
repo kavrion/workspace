@@ -15,8 +15,8 @@ kernel/
 │   └── config.toml            # Fuente vendorizada y alias xtask
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml             # CI hospedada ubuntu-24.04 (TCG)
-│       └── ci-kvm.yml         # CI self-hosted KVM (release/nightly)
+│       ├── ci.yml             # workflow_dispatch manual (TCG)
+│       └── ci-kvm.yml         # workflow_dispatch manual (KVM)
 ├── .gitignore
 ├── LICENSE
 ├── LICENSE-GPL-3.0
@@ -69,7 +69,7 @@ kernel/
 | Ruta | Responsabilidad | Se versiona |
 |---|---|---|
 | `README.md` y `docs/` | Presentación del workspace y documentación de orquestación. | Sí |
-| `.github/workflows/` | CI de GitHub Actions: `ci.yml` (hospedada, TCG) y `ci-kvm.yml` (self-hosted, KVM). Sincronizan los repos hermanos con `scripts/sync-repos.sh` porque `repos/`, `libs/` y `vendor/` no se versionan aquí. | Sí |
+| `.github/workflows/` | Workflows de GitHub Actions conservados solo con disparo manual (`workflow_dispatch`); no hay CI remota automática. La validación del workspace es local. | Sí |
 | `scripts/` | Toolchain, sincronización, `repos.list`, cargo para `xpm`/`xpkg` y matriz de release `ci-release-matrix.sh`. | Sí |
 | `Cargo.toml` | Miembros del workspace, exclusiones y perfil de release. | Sí |
 | `Cargo.lock` | Versiones resueltas de las dependencias. | Sí |
@@ -81,7 +81,7 @@ kernel/
 | `target/` | Artefactos de Cargo y logs de smokes. | No |
 | `esp/` | ESP de trabajo con `BOOTX64.EFI` e `initramfs.cpio`. | No |
 | `dist/` | Tarball de fuentes, `SHA256SUMS` y `README` del release. | No |
-| `cache/` | Laboratorio F6: bootstrap Arch, imágenes ext4, shim y logs; fixtures de userland. | No |
+| `cache/` | Laboratorio F6: bootstrap Arch, imágenes ext4, imágenes qcow2 de la VM, shim, fixtures de userland y logs (incluido `cache/live-test/`). | No |
 | `LICENSE`, `LICENSE-GPL-3.0`, `COMMERCIAL.md`, `NOTICE` | Licencia doble, texto GPL, términos comerciales y atribución. | Sí |
 | `.gitignore` | Reglas de exclusión de repos clonados, artefactos y secretos. | Sí |
 

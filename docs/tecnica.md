@@ -55,8 +55,17 @@ Librerías en incubación:
 | Catálogo de smokes, requisitos y variables | [`repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
 | Comandos de `xtask` | [`repos/kernel-tools/docs/comandos.md`](../repos/kernel-tools/docs/comandos.md) |
 | Empaquetado y release | [`repos/kernel-packaging/docs/README.md`](../repos/kernel-packaging/docs/README.md) |
+| Instalador e ISO | [`repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) y [`repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
+| Validación local y matriz de release | [`repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md) |
 | Dependencias vendorizadas | [`vendor/docs/README.md`](../vendor/docs/README.md) |
 | `xpm` y `xpkg` (checkouts opcionales) | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) y [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) |
+
+## Validación
+
+No hay CI remota: la referencia es la validación local (`cargo test --workspace
+--offline`, `cargo fmt --check`, clippy host + UEFI, tests de `kernel-packaging`
+y smokes QEMU/OVMF). El estado y los pendientes vigentes están en
+[`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Regla de mantenimiento
 
