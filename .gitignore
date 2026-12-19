@@ -8,6 +8,10 @@
 # Dependencias externas vendorizadas: viven en su propio repo/flujo.
 /vendor/
 
+# Repos de herramientas y contexto clonados aparte (sync-repos.sh).
+/.local/
+/mkxiso/
+
 # Artefactos de build, release y laboratorio.
 /target/
 /esp/

@@ -11,13 +11,13 @@ a ella.
 source scripts/env.sh
 ```
 
-`sync-repos.sh` clona los repos que falten en `repos/`, `libs/` y `vendor/`, descarga todas
-las ramas y etiquetas, deja la rama indicada en `scripts/repos.list` y avanza
-con `merge --ff-only`. No cambia de rama si un repo tiene cambios locales y un
-fallo de avance no detiene al resto.
-
-`xpm` y `xpkg` están comentados en `repos.list`. Descomenta sus líneas solo si
-necesitas los checkouts de integración.
+`sync-repos.sh` clona o actualiza los repos de `scripts/repos.list` (componentes
+en `repos/`, `libs/`, `vendor/`, herramientas `xpm`/`xpkg`/`xpm-aur`, `mkxiso`
+y el contexto privado `.local/kernel-meta`), alinea `origin`, descarga todas
+las ramas sin tocar etiquetas locales, deja la rama `dev` y avanza con
+`merge --ff-only`. No cambia de rama si un repo tiene cambios locales y un
+fallo de avance no detiene al resto. Si no hay credenciales para el repo
+privado `kernel-meta`, lo omite con aviso.
 
 Sin `repos/`, `libs/` y `vendor/` clonados, el workspace Cargo no resuelve sus miembros y
 los comandos de esta página fallan.
@@ -155,16 +155,17 @@ usa la imagen `cache/live-test/install-target.qcow2` y deja el log en
 finished in 250ms (kernel) + 24.897s (userspace) = 25.148s`). El estado actual
 está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
-## Checkouts de integración `xpm` y `xpkg`
+## Herramientas `xpm`, `xpkg` y `xpm-aur`
 
-Habilita sus líneas en `scripts/repos.list`, ejecuta `./scripts/sync-repos.sh` y
-usa el wrapper. No ejecutes cargo directamente dentro de esos checkouts: heredan
-la sustitución de crates.io del workspace.
+`repos/xpm`, `repos/xpkg` y `repos/xpm-aur` se clonan con `./scripts/sync-repos.sh`
+y se compilan con el wrapper. No ejecutes cargo directamente dentro de esos
+checkouts: heredan la sustitución de crates.io del workspace.
 
 ```bash
 scripts/repo-cargo.sh xpm test -p xpm-core -p xpm --offline
 scripts/repo-cargo.sh xpm build -p xpm --release --offline
 scripts/repo-cargo.sh xpkg test --offline
+scripts/repo-cargo.sh xpm-aur test --offline
 ```
 
 El wrapper cambia a un directorio neutral, usa `--manifest-path` y mantiene el
@@ -188,13 +189,14 @@ bash repos/kernel-packaging/tests/run.sh
 X_DRY=1 X_INSTALL_JSON=/tmp/x-install.json \
   bash repos/kernel-packaging/installer/install.sh
 
-# ISO (host con mkarchiso y root)
-bash repos/kernel-packaging/iso/build-iso.sh
+# ISO con mkxiso (perfil incluido; ver mkxiso/README.md)
+cd mkxiso && ./mkxiso -v -w ./work -o ./out profile
 ```
 
 Detalle completo en
-[`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md)
-y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
+[`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md),
+[`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md)
+y [`../mkxiso/README.md`](../mkxiso/README.md).
 
 ## Validación local y matriz de release
 
@@ -236,7 +238,7 @@ Validación local de referencia (2026-12-17):
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
 | Empaquetado | `bash repos/kernel-packaging/tests/run.sh` | `kernel-packaging: ok`. |
-| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 5 `.xp`. |
+| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 11 `.xp` (6 base + 5 extras Hyprland). |
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
 | Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
 | Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |

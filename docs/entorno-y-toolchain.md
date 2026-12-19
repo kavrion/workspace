@@ -62,9 +62,10 @@ Consecuencias:
   actualiza una dependencia, en un cambio coordinado.
 - No se edita `vendor/` a mano; el procedimiento está en
   [`../vendor/docs/actualizacion.md`](../vendor/docs/actualizacion.md).
-- `xpm` y `xpkg` tienen su propio workspace y se compilan con
+- `xpm`, `xpkg` y `xpm-aur` tienen su propio workspace y se compilan con
   [`../scripts/repo-cargo.sh`](../scripts/repo-cargo.sh) para no heredar la
-  sustitución de crates.io.
+  sustitución de crates.io. `mkxiso` es Bash independiente y `kernel-meta` es
+  contexto privado.
 
 ## Requisitos de host
 
@@ -101,5 +102,6 @@ están en [`estructura.md`](estructura.md).
 
 `git clone`, `sync-repos.sh` y la instalación inicial de la toolchain necesitan
 red. Con los repos clonados y Rust 1.100.0 instalado, el workspace Cargo compila
-desde `vendor/`. `xpm` y `xpkg` usan el cache normal de Cargo y pueden necesitar
-red para sus propias dependencias.
+desde `vendor/`. `xpm`, `xpkg` y `xpm-aur` usan el cache normal de Cargo y
+pueden necesitar red para sus propias dependencias. `kernel-meta` es privado y
+requiere credenciales de GitHub con acceso a `kavrion`; si faltan, se omite.

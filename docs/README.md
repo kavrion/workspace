@@ -46,11 +46,11 @@ del propietario están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 | [`estado-y-roadmap.md`](estado-y-roadmap.md) | Estado por fases, ramas y pendientes. | Para planificar o revisar deuda. |
 | [`licencia.md`](licencia.md) | Doble licencia, archivos y contacto comercial. | Antes de distribuir. |
 | [`tecnica.md`](tecnica.md) | Índice de la documentación técnica de cada componente. | Para localizar el diseño de un subsistema. |
-| [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización y `cargo` para `xpm`/`xpkg`. | Al ejecutar scripts del workspace. |
+| [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización y `cargo` para `xpm`/`xpkg`/`xpm-aur`. | Al ejecutar scripts del workspace. |
 
-Los enlaces a `repos/`, `libs/` y `vendor/` solo resuelven después de ejecutar
-`./scripts/sync-repos.sh`. Los enlaces a `xpm` y `xpkg` requieren además
-descomentar sus líneas en `scripts/repos.list`.
+Los enlaces a `repos/`, `libs/`, `vendor/`, `mkxiso/` y `.local/kernel-meta/`
+resuelven después de ejecutar `./scripts/sync-repos.sh`. `kernel-meta` es un
+repo privado y puede omitirse con aviso si no hay credenciales.
 
 ## Convenciones
 

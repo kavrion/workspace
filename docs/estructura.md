@@ -53,8 +53,11 @@ kernel/
 │   ├── kernel-tests/
 │   ├── kernel-tools/
 │   ├── kernel-user/
-│   ├── xpm/                   # checkout opcional
-│   └── xpkg/                  # checkout opcional
+│   ├── xpm/                   # repo kavrion/xpm
+│   ├── xpkg/                  # repo kavrion/xpkg
+│   └── xpm-aur/               # repo kavrion/xpm-aur
+├── .local/kernel-meta/        # repo kavrion/kernel-meta (privado, ignorado)
+├── mkxiso/                    # repo kavrion/mkxiso (ignorado)
 ├── libs/                      # ignorado; repo kavrion/libs
 │   ├── ext4-ro/
 │   └── free-list-alloc/
@@ -70,13 +73,15 @@ kernel/
 |---|---|---|
 | `README.md` y `docs/` | Presentación del workspace y documentación de orquestación. | Sí |
 | `.github/workflows/` | Workflows de GitHub Actions conservados solo con disparo manual (`workflow_dispatch`); no hay CI remota automática. La validación del workspace es local. | Sí |
-| `scripts/` | Toolchain, sincronización, `repos.list`, cargo para `xpm`/`xpkg` y matriz de release `ci-release-matrix.sh`. | Sí |
+| `scripts/` | Toolchain, sincronización, `repos.list`, cargo para `xpm`/`xpkg`/`xpm-aur` y matriz de release `ci-release-matrix.sh`. | Sí |
 | `Cargo.toml` | Miembros del workspace, exclusiones y perfil de release. | Sí |
 | `Cargo.lock` | Versiones resueltas de las dependencias. | Sí |
 | `rust-toolchain.toml` | Canal 1.100.0, componentes y targets. | Sí |
 | `.cargo/config.toml` | Sustitución de crates.io por `vendor/` y alias `xtask`. | Sí |
 | `vendor/` | Repo `kavrion/vendor`: fuentes vendorizadas para compilar sin red. | No (repo aparte) |
-| `repos/` | Repos de componentes y checkouts de integración. | No |
+| `repos/` | Repos de componentes y herramientas (`xpm`, `xpkg`, `xpm-aur`). | No |
+| `.local/kernel-meta/` | Repo privado `kavrion/kernel-meta`: HANDOFF, ADRs y contexto. | No (repo aparte) |
+| `mkxiso/` | Repo `kavrion/mkxiso`: generador de ISO live. | No (repo aparte) |
 | `libs/` | Repo de librerías en incubación. | No |
 | `target/` | Artefactos de Cargo y logs de smokes. | No |
 | `esp/` | ESP de trabajo con `BOOTX64.EFI` e `initramfs.cpio`. | No |
@@ -96,7 +101,7 @@ clonados y el material que no debe publicarse:
 
 | Ruta | Origen |
 |---|---|
-| `repos/`, `libs/`, `vendor/` | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
+| `repos/`, `libs/`, `vendor/`, `.local/kernel-meta/`, `mkxiso/` | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
 | `target/` | `cargo build`, `cargo test`, `cargo clippy` y logs de smokes. |
 | `esp/` | `cargo xtask image`, `run` o `screenshot`. |
 | `dist/` | `cargo xtask dist`. |
@@ -113,14 +118,15 @@ aunque contengan un `.git`; no son submódulos.
 - El workspace Cargo tiene 14 miembros: 11 de los 13 repos de componentes,
   `libs/ext4-ro`, `libs/free-list-alloc` y `repos/kernel-libs/kma`.
 - `repos/kernel-packaging` y `repos/kernel-tests` no tienen `Cargo.toml` y se
-  excluyen. `repos/xpm` y `repos/xpkg` también, porque tienen su propio
-  workspace.
+  excluyen. `repos/xpm`, `repos/xpkg` y `repos/xpm-aur` también, porque tienen
+  su propio workspace.
 - Los crates de los componentes se enlazan con `path = "../kernel-*"`. El layout
   `repos/<repo>` es un requisito del build; el workspace no copia el código de
   los componentes.
-- `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm` y
-  `xpkg` se compilan con `scripts/repo-cargo.sh` para no heredar esa
-  sustitución.
+- `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm`, `xpkg`
+  y `xpm-aur` se compilan con `scripts/repo-cargo.sh` para no heredar esa
+  sustitución. `mkxiso` es Bash independiente y `kernel-meta` es contexto
+  privado.
 
 ## Dónde añadir
 
@@ -170,5 +176,6 @@ aunque contengan un `.git`; no son submódulos.
   el código vendorizado y cada componente conservan los suyos.
 - La documentación pública no incluye rutas absolutas locales, datos de entorno
   ni material de trabajo privado.
-- Los cambios de integración de `xpm` y `xpkg` viven en su rama
-  `feature/kavrion-kernel` y en sus módulos; no se reestructuran desde aquí.
+- `xpm`, `xpkg`, `xpm-aur`, `mkxiso` y `kernel-meta` viven en repos `kavrion`
+  y se integran en el workspace con rama `dev`; los remotos `equislinux`
+  quedan como referencia histórica y no se modifican desde aquí.

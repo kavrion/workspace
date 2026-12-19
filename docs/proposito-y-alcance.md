@@ -84,20 +84,23 @@ Kavrion y cada crate conserva su licencia.
 - El procedimiento de actualización está en
   `vendor/docs/actualizacion.md`.
 
-## Checkouts de integración
+## Herramientas y contexto
 
-`xpm` y `xpkg` son checkouts externos opcionales para la integración con el
-kernel. Están comentados en `scripts/repos.list`; `sync-repos.sh` no los clona
-hasta que se descomentan sus líneas.
+Los repos de herramientas viven en la organizacion `kavrion` y se clonan con
+`scripts/sync-repos.sh`; los remotos historicos de `equislinux` no se
+modifican desde el workspace.
 
 | Ruta | Origen | Rama | Función |
 |---|---|---|---|
-| `repos/xpm` | `equislinux/xpm` | `feature/kavrion-kernel` | Gestor de paquetes con la integración Kavrion. |
-| `repos/xpkg` | `equislinux/xpkg` | `feature/kavrion-kernel` | Empaquetado de kernel y módulos Kavrion. |
+| `repos/xpm` | `kavrion/xpm` | `dev` | Gestor de paquetes con la integracion Kavrion. |
+| `repos/xpkg` | `kavrion/xpkg` | `dev` | Empaquetado de kernel, modulos y herramientas Kavrion. |
+| `repos/xpm-aur` | `kavrion/xpm-aur` | `dev` | Helper AUR para xpm. |
+| `mkxiso` | `kavrion/mkxiso` | `dev` | Generador de ISO live Kavrion/X Linux. |
+| `.local/kernel-meta` | `kavrion/kernel-meta` (privado) | `dev` | HANDOFF, ADRs, estandares y contexto interno. |
 
-No son miembros del workspace Cargo del kernel. Se compilan con
-`scripts/repo-cargo.sh`, que ejecuta cargo desde un directorio neutral para que
-el `vendor/` del workspace no sustituya crates.io.
+`xpm`, `xpkg` y `xpm-aur` no son miembros del workspace Cargo del kernel. Se
+compilan con `scripts/repo-cargo.sh`, que ejecuta cargo desde un directorio
+neutral para que el `vendor/` del workspace no sustituya crates.io.
 
 ## Modelo de dependencias
 
@@ -119,7 +122,8 @@ el `vendor/` del workspace no sustituya crates.io.
 | workspace | La raíz de este repositorio y su workspace Cargo. |
 | repos de componentes | Los 13 repos de Kavrion clonados en `repos/`. |
 | repo de librerías | `kavrion/libs`, clonado en `libs/`. |
-| checkouts de integración | `xpm` y `xpkg`, opcionales, en `repos/`. |
+| herramientas | `xpm`, `xpkg`, `xpm-aur` en `repos/` y `mkxiso` en `mkxiso/`. |
+| kernel-meta | Contexto interno privado en `.local/kernel-meta` (`kavrion/kernel-meta`). |
 | ESP | Directorio de trabajo que emula la partición de arranque. |
 | KBI | Imagen EFI de Kavrion: `kernel.efi` con sección `.kavrion` que embebe `initramfs.cpio`; sustituye a la UKI de systemd-stub en el arranque con `systemd-boot`. |
 | MVP | Alcance mínimo instalable: raíz ext4, systemd 262, `systemd-boot` + KBI y branding Kavrion, sin LUKS ni btrfs. |

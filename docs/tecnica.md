@@ -4,9 +4,10 @@ El README raíz ya no contiene el detalle técnico del kernel. Cada componente
 mantiene su propio `docs/tecnica.md` y `docs/estructura.md`; esta página es el
 índice para llegar a esas fuentes sin duplicarlas.
 
-Los enlaces a `repos/`, `libs/` y `vendor/` resuelven después de ejecutar
-`./scripts/sync-repos.sh`. Los enlaces a `xpm` y `xpkg` requieren además
-descomentar sus líneas en `scripts/repos.list`.
+Los enlaces a `repos/`, `libs/`, `vendor/`, `mkxiso/` y `.local/kernel-meta/`
+resuelven después de ejecutar `./scripts/sync-repos.sh`. `xpm`, `xpkg`,
+`xpm-aur`, `mkxiso` y `kernel-meta` viven en repos `kavrion` y se clonan con el
+mismo script.
 
 ## Documentos de este workspace
 
@@ -58,7 +59,8 @@ Librerías en incubación:
 | Instalador e ISO | [`repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) y [`repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
 | Validación local y matriz de release | [`repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md) |
 | Dependencias vendorizadas | [`vendor/docs/README.md`](../vendor/docs/README.md) |
-| `xpm` y `xpkg` (checkouts opcionales) | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) y [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) |
+| `xpm`, `xpkg` y `xpm-aur` | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md), [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) y [`repos/xpm-aur/README.md`](../repos/xpm-aur/README.md) |
+| `mkxiso` (generador de ISO) | [`mkxiso/README.md`](../mkxiso/README.md) |
 
 ## Validación
 
