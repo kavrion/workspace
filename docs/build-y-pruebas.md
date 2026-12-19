@@ -242,3 +242,14 @@ Validación local de referencia (2026-12-17):
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
 | Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
 | Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |
+
+## ISO online de X Linux (kernel Kavrion)
+
+- Construir: `scripts/build-iso-online.sh` (salida por defecto en
+  `out/kavrion-online/`). Compila `xpm`, `xpkg`, `xpm-aur` y el kernel UEFI,
+  genera el initramfs oficial y llama a `mkxiso` con el perfil online.
+- El ISO no contiene `.xp` ni repo Kavrion local; el instalador descarga
+  paquetes Arch/AUR online con `xpm`/`xpm-aur` y copia kernel, scripts y
+  herramientas desde el medio live al target.
+- Prueba E2E local: autoinstalación con `cidata`/`x-install.json` en QEMU UEFI
+  (`--allow-rootless` para construir el ISO como usuario normal).

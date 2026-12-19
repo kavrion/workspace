@@ -16,6 +16,7 @@
 /target/
 /esp/
 /dist/
+/out/
 /cache/
 *.img
 *.log
