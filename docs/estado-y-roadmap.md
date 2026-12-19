@@ -11,12 +11,14 @@ repo, indexada en [`tecnica.md`](tecnica.md) y el contexto de produccion en
 |---|---|
 | Fases F0-F4.4 | Cerradas en VM; Mesa llvmpipe y sesión Wayland genérica verdes sin shim. |
 | F5 / F6 | Cerradas en VM: NVMe, xHCI, e1000e, IOMMU, TPM2, KMA-M3, sandbox real, systemd 262 hasta `multi-user.target`, login serie y login interactivo. |
-| Red e interfaces | Netlink `ROUTE` completo (dumps, ACK/DONE, mutaciones, grupos y opciones) y `NETLINK_GENERIC`; `lo` y `eth0` publicados en sysfs/uevent con `IFINDEX`; NetworkManager arranca y gestiona `lo`/`eth0` como `connected` (`externally`); DHCP del kernel `10.0.2.15/24`, gw `10.0.2.2` y DNS `10.0.2.3`; `ip a`/`ip route`, HTTP y TCP contra `10.0.2.2` validados. |
+| Red e interfaces | TCP fiable (retransmisión SYN/datos, RTO/RTT, reensamblado OOO, ventana del peer, congestión, TIME_WAIT, keepalive, errores ICMP), DHCP con renovación/rebinding, mutaciones reales de `NETLINK_ROUTE` (FIB/ARP/link/addr), socket options (`SO_PRIORITY`, `SO_BINDTODEVICE`, timeouts, `MSG_PEEK`), salida WAN verificada en QEMU (`curl` HTTPS a Internet) además de `lo`/`eth0` en sysfs/uevent, `ip a`/`ip route`, NetworkManager, HTTP/TCP contra `10.0.2.2`. |
 | Arranque instalado | Initramfs oficial, KBI y `systemd-boot` (`timeout 0`) validados en QEMU/OVMF; imagen full instalada arranca en ~3,7 s (`~150ms` kernel + `~3,6s` userspace) y login ~5,8 s; Hyprland/Quickshell/XWayland, `systemd --user`, ping y `/dev/kmsg` operativos; identidad Kavrion con sysname `Linux`. |
-| Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `tools/build-packages.sh` genera 11 `.xp` y repo local `kavrion.db` (kernel, policy, scripts, `xpm`, `xpkg`, `xpm-aur` y 5 extras Hyprland). Herramientas en repos `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`. |
-| Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto (opt-out JSON/entorno), perfiles, autoinstalación por `cidata` y validación post-instalación (`installer/validate.sh`, aborta antes de `KAVRION_INSTALL_DONE`); branding Kavrion en `os-release`/`issue`/systemd y login `x`/`kavrion` con zsh. |
-| ISO | Generador `mkxiso` en repo `kavrion/mkxiso` (prototipo con 87 tests rootless); `mkarchiso` queda como legado; falta construir/validar ISO real y superar a archiso. |
-| Tests de host | Workspace en verde (última validación local: kernel 1047, kernel-fs 370, kernel-net 203, ext4-ro 112; `kernel-packaging/tests/run.sh` y `mkxiso/tests/test.sh` OK); `cargo fmt --check` y clippy host + UEFI limpios. |
+| Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `tools/build-packages.sh` genera 11 `.xp` y repo local `kavrion.db` firmado con GPG (`sig_level=required`, keyring y scriptlets acotados). Herramientas en repos `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`; `xpm-aur` gestiona AUR sobre `xpm` con procedencia y resolución de dependencias. |
+| Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto, perfiles de escritorio Hyprland/KDE/Sway/Niri/GNOME con listas oficiales y `.aur` (instaladas con `xpm-aur`), autoinstalación por `cidata` y validación post-instalación (`installer/validate.sh`); SDDM Wayland/XKB/wallpaper y staging/rollback de KBI. |
+| ISO | Generador `mkxiso` en repo `kavrion/mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (729 tests rootless); `mkarchiso` queda como legado. |
+| Filesystems y datos | ext4 persiste uid/gid/mode/times/nlink, xattrs/ACL/`security.capability`, `mknod`, `fsync`/`sync` reales y `statfs`; driver vfat lectura/escritura (ESP); `devfs` con nodos de bloque escribibles; virtio-blk con flush; `kernel-drivers` aporta ECAM/PCIe, AHCI, xHCI/HID, firmware, r8169, HDA y energía con tests de host; AHCI y PS/2 están cableados en el arranque y el resto queda documentado para integración. |
+| Seguridad y límites | Autorización UID/CAP en señales, reboot, chroot, setpriority y capget remoto; `noexec`/`nodev`/`nosymfollow`, `openat2` con `RESOLVE_*`, `O_NOFOLLOW`, seccomp letal, CSPRNG ChaCha20 con RDRAND/RDSEED; `EFER.NXE`, `CR0.WP`, SMEP/SMAP; COW fork, 2048 procesos, 4096 fds, rutas 4 KiB, argv/envp grandes y tmpfs sin techo de 64 MiB. |
+| Tests de host | Workspace en verde: 2797 tests (1 ignorado), `cargo fmt --check`, clippy host + UEFI limpios; `kernel-packaging/tests/run.sh` (204 ok), `mkxiso/tests/test.sh` (729 ok), `xpm` 585, `xpkg` 335, `xpm-aur` 83. Smokes QEMU/KVM verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local es `scripts/ci-release-matrix.sh`. |
 
 ## F6, arranque y red
@@ -78,20 +80,27 @@ los falsos `POLLNVAL`. Artefactos de la última validación:
 
 ### Limitaciones conocidas
 
-- La salida a Internet de la VM con `-nic user` sigue sin resolver (solo llega a
-  `10.0.2.2`); DNS/TCP externos fallan y bloquean `xpm sync`/AUR online.
-- LUKS y btrfs están fuera del MVP (raíz ext4).
+- La validación de QEMU/OVMF/KVM está en verde; queda la matriz en hardware
+  físico UEFI (Secure Boot/TPM reales, portátiles y sobremesas de la lista de
+  `kernel-drivers/docs/hardware-soportado.md`).
+- Red: IPv6/ICMPv6, SACK/window scaling anunciado distinto de 0, WiFi/Bluetooth
+  y NICs distintos de virtio/e1000e/r8169 quedan fuera de la validación actual.
+- Almacenamiento avanzado: LUKS/dm-crypt, btrfs, exFAT/NTFS, FUSE, loop devices
+  y arranque desde squashfs/ISO9660 no están implementados en el kernel;
+  `xinstall` instala raíz ext4 sin cifrar.
+- Sin `ptrace` completo/SMP real/namespaces de usuario completos; KMA sigue en
+  modo demostración; GPU acelerada nativa (Intel/AMD/NVIDIA) no es objetivo
+  (GOP/simple-framebuffer + llvmpipe).
 - Aviso/taint `old-kernel` de systemd por el número de versión `0.1.0`
   (menor que el umbral 5.14); benigno, la identidad ya es Kavrion.
-- polkit, portales, SDDM, audio de hardware, ACL de journal y drivers de
-  hardware real tienen limitaciones conocidas (ver plan de produccion en
-  `kavrion/kernel-meta/HANDOFF.md`).
-- Construir y validar la ISO real con `mkxiso` (repo `kavrion/mkxiso`) sigue
-  pendiente; `mkarchiso` queda como legado.
-- Cablear `source=()` reproducible en `kernel-packaging/PKGBUILD` desde el
-  tarball de `xtask dist` sigue pendiente; el release de fuentes no está firmado.
+- Construir la ISO real de release firmada y probar el ciclo completo
+  instalar/actualizar/rollback en hardware o laboratorio con paquetes Arch
+  requiere credenciales/claves de producción del propietario; `mkxiso` valida
+  planes y perfiles en local (`--dry-run`/tests) pero no se ha construido la ISO
+  final en esta sesión.
 - `xpm`, `xpkg` y `xpm-aur` viven en repos `kavrion` con `main` y `dev`; los
-  merges a `main` los decide el propietario.
+  cambios están en el árbol de trabajo de `dev` y los merges a `main` los decide
+  el propietario.
 
 ### Kernel y hardware
 

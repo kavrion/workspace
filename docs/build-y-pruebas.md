@@ -34,7 +34,7 @@ Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
 La referencia de la última validación local (2026-12-17) está en verde:
-`cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
+`cargo test --workspace --offline -- --test-threads=1`, `cargo fmt --check`, clippy host + UEFI y
 tests de `kernel-packaging`. El número exacto de tests del workspace lo imprime
 `cargo test`. No uses `--all-features` en el workspace:
 activa la feature `uefi` del crate `kernel` para el host. El stub se compila
@@ -218,7 +218,7 @@ PASS/FAIL/SKIP y devuelve código distinto de cero si algo falla. No ejecuta
 
 Validación local de referencia (2026-12-17):
 
-- `cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
+- `cargo test --workspace --offline -- --test-threads=1`, `cargo fmt --check`, clippy host + UEFI y
   tests de `kernel-packaging`: OK.
 - QEMU/OVMF final sobre la imagen instalada: ~28 s de pared hasta login (`250ms` kernel + `24.897s` userspace),
   validación post-instalación superada (`polkit.service` falla en el perfil
@@ -232,7 +232,7 @@ Validación local de referencia (2026-12-17):
 | Comprobación | Comando | Señal |
 |---|---|---|
 | Toolchain | `rustc --version` | `rustc 1.100.0`. |
-| Host | `cargo test --workspace --offline` | Código 0; tests de host en verde. |
+| Host | `cargo test --workspace --offline -- --test-threads=1` | Código 0; tests de host en verde. |
 | Formato y lint | `cargo fmt --check` y clippy host + UEFI con `-D warnings` | Sin avisos. |
 | Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |

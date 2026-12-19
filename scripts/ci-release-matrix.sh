@@ -152,7 +152,7 @@ resolve_tool() {
 
 run_step fmt cargo fmt --check
 run_step clippy-workspace cargo clippy --workspace --all-targets --offline -- -D warnings
-run_step test-workspace cargo test --workspace --offline
+run_step test-workspace cargo test --workspace --offline -- --test-threads=1
 
 # --- Packaging, tools and ISO builder ----------------------------------------
 
