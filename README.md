@@ -1,8 +1,8 @@
 # Kavrion kernel workspace
 
-Workspace de build del kernel de Kavrion/X Linux. Compone 13 repos de
-componentes en `repos/`, librerías en `libs/`, el contexto interno privado
-`kavrion/kernel-meta` en `.local/kernel-meta` y las herramientas de
+Workspace de build del kernel de X (Kavrion). Compone 13 repos de
+componentes en `repos/`, librerías en `libs/`, el repositorio privado
+`kavrion/kernel-meta` y las herramientas de
 empaquetado/ISO `xpm`, `xpkg`, `xpm-aur` (en `repos/`) y `mkxiso` (en
 `mkxiso/`); la raíz aporta el workspace Cargo, la toolchain pinneada, los
 scripts y la documentación; `vendor/` se clona desde `kavrion/vendor` para
@@ -39,7 +39,8 @@ máquina.
 | [`docs/estado-y-roadmap.md`](docs/estado-y-roadmap.md) | Estado actual, ramas y pendientes. |
 | [`docs/tecnica.md`](docs/tecnica.md) | Índice de la documentación técnica por componente. |
 | [`docs/licencia.md`](docs/licencia.md) | Doble licencia y archivos legales. |
-| [`scripts/README.md`](scripts/README.md) | Utilidades de toolchain, sincronización y cargo para `xpm`/`xpkg`/`xpm-aur`. |
+| [`scripts/README.md`](scripts/README.md) | Utilidades de toolchain, sincronización, `repo-cargo`, construcción de ISO online y matriz de release. |
+| [`mkxiso/README.md`](mkxiso/README.md) | Generador oficial de ISO (`profile/` online, `profile-full/` Hyprland): opciones, perfil, reproducibilidad y tests. |
 
 ## Licencia
 

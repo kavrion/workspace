@@ -30,11 +30,16 @@ rustc --version
 cargo --version
 ```
 
-`env.sh` añade `~/.cargo/bin` al `PATH`. La salida esperada de `rustc --version`
-empieza por `rustc 1.100.0`.
+`env.sh` añade `~/.cargo/bin` al `PATH` y exporta `KAVRION_WORKSPACE` (la raíz
+detectada, sobreescribible si ya está definida). La salida esperada de
+`rustc --version` empieza por `rustc 1.100.0`.
 
 La primera compilación descarga la toolchain si rustup no la tiene instalada.
 Después, el workspace Cargo no necesita red para resolver crates.
+`scripts/repo-cargo.sh` fija `RUSTUP_TOOLCHAIN` con el canal de
+`rust-toolchain.toml` cuando no está definido, de modo que los workspaces
+propios (`xpm`, `xpkg`, `xpm-aur`) ejecutados desde un directorio neutral usan
+la misma toolchain pinneada.
 
 ## Vendor y compilación offline
 
@@ -64,7 +69,8 @@ Consecuencias:
   [`../vendor/docs/actualizacion.md`](../vendor/docs/actualizacion.md).
 - `xpm`, `xpkg` y `xpm-aur` tienen su propio workspace y se compilan con
   [`../scripts/repo-cargo.sh`](../scripts/repo-cargo.sh) para no heredar la
-  sustitución de crates.io. `mkxiso` es Bash independiente y `kernel-meta` es
+  sustitución de crates.io; el wrapper fija la toolchain pinneada desde
+  `rust-toolchain.toml`. `mkxiso` es Bash independiente y `kernel-meta` es
   contexto privado.
 
 ## Requisitos de host
@@ -85,6 +91,15 @@ matriz omite con aviso algunos pasos si falta su fixture. Los requisitos exactos
 están en
 [`../repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md).
 
+La construcción de la ISO online (`scripts/build-iso-online.sh` y `mkxiso`)
+necesita además las dependencias de host listadas en
+[`../mkxiso/README.md`](../mkxiso/README.md) (`xorriso`, `squashfs-tools`,
+`dosfstools`/`mtools`, GRUB/SYSLINUX/systemd-boot, etc.), acceso a mirrors Arch
+online y red para `xpm`/`xpm-aur`; para congelar paquetes online se usa
+`KAVRION_ALA_DATE=YYYY/MM/DD` (Arch Linux Archive). El detalle operativo está
+en [`build-y-pruebas.md`](build-y-pruebas.md) y en la documentación de
+`mkxiso`.
+
 OVMF se busca en las rutas habituales de la distribución (en Arch, el paquete
 `edk2-ovmf`). Si los archivos están en otra ruta, los smokes de `kernel-tests`
 aceptan `OVMF_CODE` y `OVMF_VARS`.
@@ -93,15 +108,20 @@ aceptan `OVMF_CODE` y `OVMF_VARS`.
 
 Las compilaciones y el laboratorio escriben fuera del control de versiones:
 `target/` (artefactos y logs), `esp/` (imagen UEFI e initramfs), `dist/` (tarball
-de fuentes y sumas) y `cache/` (bootstrap Arch, imágenes ext4, imágenes qcow2 de
-la VM, shim, fixtures de userland y logs del laboratorio F6 y de
-`cache/live-test/`). La responsabilidad y la política de versionado de cada ruta
-están en [`estructura.md`](estructura.md).
+de fuentes y sumas), `out/` (ISO online generada, por defecto
+`out/kavrion-online/`) y `cache/` (bootstrap Arch, imágenes ext4, imágenes qcow2
+de la VM, shim, fixtures de userland, logs del laboratorio F6 y de
+`cache/live-test/`, logs de la matriz de release y caché de xpm). La
+responsabilidad y la política de versionado de cada ruta están en
+[`estructura.md`](estructura.md).
 
 ## Red
 
 `git clone`, `sync-repos.sh` y la instalación inicial de la toolchain necesitan
 red. Con los repos clonados y Rust 1.100.0 instalado, el workspace Cargo compila
 desde `vendor/`. `xpm`, `xpkg` y `xpm-aur` usan el cache normal de Cargo y
-pueden necesitar red para sus propias dependencias. `kernel-meta` es privado y
+pueden necesitar red para sus propias dependencias. La ISO online necesita
+acceso a mirrors Arch (o al Arch Linux Archive con `KAVRION_ALA_DATE`) y red
+para los paquetes AUR; las fuentes y el detalle de los repositorios están en
+[`../mkxiso/README.md`](../mkxiso/README.md). `kernel-meta` es privado y
 requiere credenciales de GitHub con acceso a `kavrion`; si faltan, se omite.

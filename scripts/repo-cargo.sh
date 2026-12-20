@@ -29,6 +29,14 @@ if [[ -f "$root/scripts/env.sh" ]]; then
     source "$root/scripts/env.sh"
 fi
 
+# Keep the pinned workspace toolchain even though cargo runs from /tmp.
+if [[ -z "${RUSTUP_TOOLCHAIN:-}" && -f "$root/rust-toolchain.toml" ]]; then
+    channel="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$root/rust-toolchain.toml" | head -1)"
+    if [[ -n "$channel" ]]; then
+        export RUSTUP_TOOLCHAIN="$channel"
+    fi
+fi
+
 cd /tmp
 subcommand="${1:-}"
 [[ -n "$subcommand" ]] || {
