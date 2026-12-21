@@ -64,13 +64,15 @@ Librerías en incubación:
 
 ## Validación
 
-No hay CI remota: la referencia es la validación local del 2026-12-20 (`cargo
-test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI, tests de
-`kernel-packaging` 252 checks, `mkxiso/tests/test.sh` 785/785 y matriz
-`scripts/ci-release-matrix.sh` 16 PASS / 0 FAIL / 7 SKIP, además de smokes
-QEMU/OVMF). El ISO final
-`out/kavrion-online/kavrion-2026.12.20-x86_64.iso` está validado y documentado
-en [`../mkxiso/README.md`](../mkxiso/README.md). El estado y los pendientes
+No hay CI remota: la referencia es la validación local del 2026-12-21 (`cargo
+test --workspace --offline -- --test-threads=1` 2814 tests, `cargo fmt
+--check`, clippy host + UEFI sin avisos, `kernel-packaging` 252 checks,
+`mkxiso/tests/test.sh` 786/786, `xpm` 563, `xpkg` 335, `xpm-aur` 83, y
+validación libvirt real fases `live`, `auto` e `installed` con
+`repos/kernel-tests/qemu/libvirt-live-smoke.py`). La ISO final vigente
+`out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`) está
+duplicada byte a byte en `out/kavrion-live-final4/`. El estado y los pendientes
 vigentes están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Regla de mantenimiento

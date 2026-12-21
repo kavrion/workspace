@@ -4,7 +4,7 @@ Portal de documentación del workspace de build del kernel de X (Kavrion).
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-20): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+Estado de referencia (2026-12-21): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
 con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` en ~28 s
 de pared (~25 s de usuarios; la caché de directorios ext4 redujo el arranque
@@ -25,20 +25,22 @@ cancela/aborta de forma segura ante cancel/EOF, registra en
 `/tmp/kavrion-install.log`, soporta autoinstalación `cidata` y deja shell
 autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
 oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
-`repos/kernel-packaging/iso` es legado. El ISO final
-`out/kavrion-online/kavrion-2026.12.20-x86_64.iso` (SHA-256
-`82243b58d2250a49b7fc25ee6b1905a849e3af086358465d6a7964bdd640b8a0`,
-`SOURCE_DATE_EPOCH=1797724800`) es reproducible bit a bit y está validado en
-QEMU/OVMF con autoinstalación `core`, E2E interactivo full/Hyprland y arranque
-del sistema instalado. El live sigue usando el kernel de compatibilidad Arch
-`linux` + `mkinitcpio-archiso`, oculto con `quiet`; el próximo hito es el live
-Kavrion completo (ISO9660/SquashFS/loop, initramfs live y soporte KBI UEFI).
-Validación local: `mkxiso` 785/785, `kernel-packaging` 252 checks y matriz de
-release 16 PASS / 0 FAIL / 7 SKIP. El detalle, las limitaciones y los
+`repos/kernel-packaging/iso` es legado. La ISO final vigente es
+`out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+`SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit con un segundo build
+(`out/kavrion-live-final4/`). El live arranca con el kernel Kavrion real
+(ISO9660 + SquashFS + loop + overlay, UEFI systemd-boot, sin kernel Arch ni
+`quiet`), muestra el branding X + Kavrion y está validado en libvirt
+fases `live`, `auto` (core) e `installed` mediante
+`repos/kernel-tests/qemu/libvirt-live-smoke.py`. Queda pendiente repetir el E2E
+interactivo full+Hyprland con el nuevo live, además de hardware físico y
+release firmado. Validación local: workspace 2814 tests, `mkxiso` 786/786,
+`kernel-packaging` 252 checks, `xpm` 563, `xpkg` 335, `xpm-aur` 83, `cargo fmt
+--check` y clippy host + UEFI sin avisos. El detalle, las limitaciones y los
 pendientes obligatorios del propietario están en
 [`estado-y-roadmap.md`](estado-y-roadmap.md). Sin CI remoto: la validación es
-local (workspace en verde, `cargo fmt --check`, clippy host + UEFI y tests de
-`kernel-packaging`).
+local.
 
 ## Necesitas / empieza por
 

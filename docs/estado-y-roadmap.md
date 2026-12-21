@@ -1,6 +1,6 @@
 # Estado y roadmap
 
-Última revisión: 2026-12-20. Este documento resume el estado del kernel y del
+Última revisión: 2026-12-21. Este documento resume el estado del kernel y del
 workspace. El detalle por subsistema vive en la documentación técnica de cada
 repo, indexada en [`tecnica.md`](tecnica.md).
 
@@ -14,10 +14,10 @@ repo, indexada en [`tecnica.md`](tecnica.md).
 | Arranque instalado | Initramfs oficial, KBI y `systemd-boot` (`timeout 0`) validados en QEMU/OVMF; imagen full instalada arranca en ~3,7 s (`~150ms` kernel + `~3,6s` userspace) y login ~5,8 s; Hyprland/Quickshell/XWayland, `systemd --user`, ping y `/dev/kmsg` operativos; `/proc/<pid>/status` publica `SigPnd`/`ShdPnd`/`SigBlk`/`SigIgn`/`SigCgt` reales, desbloqueando journald/udevd/logind/dbus-broker/NetworkManager; identidad X + Kavrion (`os-release` con `NAME/PRETTY_NAME="X"`, `ID=x`, `ID_LIKE=arch`, hostname `x`, `/etc/issue` `X (Kavrion)`; `/proc/version` Kavrion con sysname `Linux` por ABI). |
 | Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `tools/build-packages.sh` genera 11 `.xp` y repo local `kavrion.db` firmado con GPG (`sig_level=required`, keyring y scriptlets acotados). Herramientas en repos `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`; `xpm-aur` gestiona AUR sobre `xpm` con procedencia y resolución de dependencias. |
 | Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto, perfiles de escritorio Hyprland/KDE/Sway/Niri/GNOME con listas oficiales y `.aur` (instaladas con `xpm-aur`), autoinstalación por `cidata`, cancelación/EOF segura y log interactivo en `/tmp/kavrion-install.log`, validación post-instalación (`installer/validate.sh`); SDDM Wayland/XKB/wallpaper y staging/rollback de KBI. |
-| ISO | **ISO online de X (kernel Kavrion)** construida con `scripts/build-iso-online.sh` en `out/kavrion-online/kavrion-2026.12.20-x86_64.iso` (1.245.003.776 bytes, SHA-256 `82243b58d2250a49b7fc25ee6b1905a849e3af086358465d6a7964bdd640b8a0`, doble build bit a bit idéntico): sin `.xp` ni repo local, con kernel, scripts y `xpm`/`xpkg`/`xpm-aur` directos; instalación online Arch + AUR vía `xpm`/`xpm-aur`; marca visible X + Kavrion en live e instalado (`NAME/PRETTY_NAME="X"`, `ID=x`, `ID_LIKE=arch`, `/etc/issue` `X (Kavrion)`, kernel `Kavrion version 0.1.0-kavrion`, sysname `Linux` solo por ABI), `quiet` en el kernel live de compatibilidad, configurador con paridad de opciones de equislinux, autoinstalación por `cidata`, shell live con `xpm`/`xpm-aur`, limpieza de procesos/sockets del target y desmontaje limpio sin fallback lazy. Validado en QEMU/OVMF sobre el ISO 2026.12.20 final: autoinstalación `core` (`X_AUR_TOOLS=0`) hasta `KAVRION_INSTALL_DONE` sin `target is busy`, y arranque del disco instalado (UEFI/OVMF) con `kavrion-init: root mounted`, systemd `running`, login `x`/`kavrion`, `/proc/version` Kavrion y sin cadenas Linux/Arch en el log de arranque; E2E interactivo full/Hyprland (14 GiB/4 vCPU, AUR vía `xpm-aur`) completado en 1257 s con `KAVRION_INSTALL_DONE`, validación completa y sin `target is busy`; el qcow2 instalado arranca por UEFI/Kavrion hasta Graphical Interface con SDDM, login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X (`systemd` queda `degraded` solo por `power-profiles-daemon` en VM). Generador `mkxiso` en repo `kavrion/mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (785 tests rootless); `mkarchiso` queda como legado. |
+| ISO | **ISO online de X con live Kavrion real** en `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (873.371.648 bytes, SHA-256 `9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`, `SOURCE_DATE_EPOCH=1797724800`): segundo build independiente en `out/kavrion-live-final4/` con el mismo SHA-256 bit a bit. El live arranca con kernel Kavrion propio mediante ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, sin `linux`/`mkinitcpio-archiso` ni `quiet`; perfiles `profile/` (core) y `profile-full/` (Hyprland), `kavrion_overlay="online"` sin `.xp` ni repo local. Generador `mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (786 tests rootless); `mkarchiso` queda como legado. Validación libvirt real: fases `live`, `auto` (core, `X_AUR_TOOLS=0`) e `installed` verdes con `repos/kernel-tests/qemu/libvirt-live-smoke.py`; branding X + Kavrion y `/proc/version` Kavrion en live e instalado. |
 | Filesystems y datos | ext4 persiste uid/gid/mode/times/nlink, xattrs/ACL/`security.capability`, `mknod`, `fsync`/`sync` reales y `statfs`; driver vfat lectura/escritura (ESP); `devfs` con nodos de bloque escribibles; virtio-blk con flush; `kernel-drivers` aporta ECAM/PCIe, AHCI, xHCI/HID, firmware, r8169, HDA y energía con tests de host; AHCI y PS/2 están cableados en el arranque y el resto queda documentado para integración. |
 | Seguridad y límites | Autorización UID/CAP en señales, reboot, chroot, setpriority y capget remoto; `noexec`/`nodev`/`nosymfollow`, `openat2` con `RESOLVE_*`, `O_NOFOLLOW`, seccomp letal, CSPRNG ChaCha20 con RDRAND/RDSEED; `EFER.NXE`, `CR0.WP`, SMEP/SMAP; COW fork, 2048 procesos, 4096 fds, rutas 4 KiB, argv/envp grandes y tmpfs sin techo de 64 MiB. |
-| Tests de host | Workspace en verde: 2797 tests (1 ignorado), `cargo fmt --check`, clippy host + UEFI limpios; `kernel-packaging/tests/run.sh` (OK, 252 checks `ok -`), `mkxiso/tests/test.sh` (785 ok), `xpm` 585, `xpkg` 335, `xpm-aur` 83. Smokes QEMU/KVM verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
+| Tests de host | Workspace en verde: 2813 tests (1 ignorado), `cargo fmt --check`, clippy host + UEFI limpios; `kernel-packaging/tests/run.sh` OK (252 checks `ok -`), `mkxiso/tests/test.sh` 786/786, `xpm` 563, `xpkg` 335, `xpm-aur` 83; validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local `scripts/ci-release-matrix.sh` pasó en la validación local del 2026-12-20 (16 PASS / 0 FAIL / 7 SKIP: `f6-*`/`mesa`/`wayland` sin rootfs cacheado, `dist`/`secureboot`/`tpm` opt-in). |
 
 ## F6, arranque y red
@@ -55,8 +55,11 @@ los falsos `POLLNVAL`. Artefactos de la última validación:
   El sistema instalado expone `/proc/version` como `Kavrion version
   0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0` y mantiene `uname -s` `Linux`
   (sysname ABI) para glibc/systemd/NetworkManager/iproute2;
-  `/proc/sys/kernel/osrelease` es `0.1.0-kavrion`. El live usa el kernel Arch
-  de compatibilidad `linux` + `mkinitcpio-archiso`, oculto con `quiet`.
+  `/proc/sys/kernel/osrelease` es `0.1.0-kavrion`. El live arranca con el
+  propio kernel Kavrion (KBI UEFI + initramfs live; ISO9660, SquashFS, loop y
+  overlay; systemd-boot UEFI) sin `linux`, `mkinitcpio-archiso` ni `quiet`;
+  `Startup finished` medido ~5,1 s en userspace y el arranque instalado
+  conserva el mismo kernel y branding.
   systemd mantiene el aviso/taint `old-kernel` porque el número `0.1.0` es
   menor que 5.14; es benigno y no rompe la compatibilidad.
 - Arranque (medición histórica 2026-12-17): `kernel-fs/src/ext4_fs/dir_cache.rs`
@@ -99,17 +102,27 @@ los falsos `POLLNVAL`. Artefactos de la última validación:
   (GOP/simple-framebuffer + llvmpipe).
 - Aviso/taint `old-kernel` de systemd por el número de versión `0.1.0`
   (menor que el umbral 5.14); benigno, la identidad ya es Kavrion.
-- La ISO final `out/kavrion-online/kavrion-2026.12.20-x86_64.iso` (SHA-256
-  `82243b58d2250a49b7fc25ee6b1905a849e3af086358465d6a7964bdd640b8a0`,
-  `SOURCE_DATE_EPOCH=1797724800`) está construida, es reproducible bit a bit y
-  está validada en QEMU/OVMF (autoinstalación `core`, E2E interactivo
-  full/Hyprland y arranque del sistema instalado). Quedan pendientes el release
-  firmado de producción con claves/credenciales del propietario y la validación
-  en hardware físico.
-- Próximo hito: live Kavrion completo con soporte de kernel para
-  ISO9660/SquashFS/loop, initramfs live y KBI UEFI; `mkxiso --kavrion-live` es
-  un adaptador experimental UEFI-only mientras el live usa el kernel Arch de
-  compatibilidad `linux` + `mkinitcpio-archiso` oculto con `quiet`.
+- La ISO final vigente `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso`
+  (SHA-256
+  `9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+  `SOURCE_DATE_EPOCH=1797724800`) está construida, es reproducible bit a bit
+  (`out/kavrion-live-final4/` con el mismo SHA-256) y está validada en libvirt
+  real (fases `live`, `auto` core e `installed`). La ISO histórica
+  `out/kavrion-online/...` (SHA-256 `82243b58...`) queda como referencia del
+  ciclo con kernel Arch de compatibilidad. Quedan pendientes el E2E interactivo
+  full/Hyprland con el live Kavrion, el release firmado de producción con
+  claves/credenciales del propietario y la validación en hardware físico.
+- Live Kavrion: cerrado en libvirt con ISO9660/SquashFS/loop/overlay,
+  initramfs live y KBI UEFI; autoinstalación `core` y arranque instalado
+  validados. Queda pendiente repetir el E2E interactivo full/Hyprland con este
+  live y el release firmado de producción.
+- Rendimiento y transparencia: el live muestra trazas propias
+  `X (Kavrion): ...` (medio, ISO9660, loop, SquashFS, overlay) sin `quiet`;
+  el log de arranque/instalación es visible por consola/serie. La extracción
+  ext4-ro usa inserción de directorios desde el final, caché de ausencias y
+  barreras diferidas con volcado al soltar el último inodo; ACL POSIX,
+  `readlinkat(fd, "", ...)`, locks OFD y `unshare(CLONE_NEWPID)` de
+  compatibilidad están cubiertos por tests.
 - `xpm`, `xpkg` y `xpm-aur` viven en repos `kavrion` con `main` y `dev`; los
   cambios están en el árbol de trabajo de `dev` y los merges a `main` los decide
   el propietario.
