@@ -103,6 +103,12 @@ initrd="$assets_dir/initramfs/initramfs.cpio"
 version="$(sed -n 's/^pkgver=//p' "$root/repos/kernel-packaging/PKGBUILD" | head -1)"
 [[ -n "$version" ]] || version="0.1.0"
 
+live_kbi="$assets_dir/kavrion-live.efi"
+rm -f -- "$live_kbi"
+bash "$root/repos/kernel-tests/qemu/build-kbi.sh" "$kernel_efi" "$initrd" "$live_kbi" >/dev/null
+normalize_pe "$live_kbi" || { echo "build-iso-online: could not normalize PE timestamp of $live_kbi" >&2; exit 1; }
+[[ -s "$live_kbi" ]] || { echo "build-iso-online: missing $live_kbi" >&2; exit 1; }
+
 export KAVRION_KERNEL_EFI="$kernel_efi"
 export KAVRION_ONLINE_KERNEL_EFI="$kernel_efi"
 export KAVRION_ONLINE_INITRAMFS="$initrd"
@@ -116,6 +122,9 @@ mkxiso_args=(
     --allow-rootless
     --source-date-epoch "$SOURCE_DATE_EPOCH"
     --cache-dir "$cache_dir"
+    --kavrion-live
+    --kavrion-kernel-efi "$live_kbi"
+    --kavrion-initramfs "$initrd"
     -w "$work_dir"
     -o "$out"
 )
