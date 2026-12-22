@@ -1,6 +1,6 @@
 # Propósito y alcance
 
-Este repositorio es el workspace de build del kernel de Kavrion/X Linux. Reúne
+Este repositorio es el workspace de build del kernel de X (Kavrion). Reúne
 en un solo checkout la configuración Cargo, la toolchain pinneada, las
 dependencias vendorizadas y los scripts necesarios para compilar y probar un
 kernel compuesto por repositorios independientes.
@@ -15,8 +15,9 @@ kernel compuesto por repositorios independientes.
   librerías en `libs/<librería>`.
 - El lugar donde viven la toolchain, `vendor/`, los scripts de sincronización e
   integración y la documentación del workspace.
-- El MVP de X Linux se instala con raíz ext4, systemd 262, `systemd-boot` + KBI,
-  branding Kavrion y `xpm`/`xpkg`/`xinstall`; LUKS y btrfs quedan fuera.
+- El MVP de X (Kavrion) se instala con raíz ext4, systemd 262, `systemd-boot` +
+  KBI, branding X + Kavrion y `xpm`/`xpkg`/`xinstall`; LUKS y btrfs quedan
+  fuera.
 
 ## Qué no es
 
@@ -51,15 +52,15 @@ crate participa en el workspace raíz.
 | `repos/kernel-gfx` | Framebuffer, DRM/KMS, input y compositor. | Sí |
 | `repos/kernel-libs` | Librerías puras: cpio, ELF, PE, KMA, texto y terminal. | Sí |
 | `repos/kernel-net` | Sockets, netlink `ROUTE`/`GENERIC`, ARP/IPv4/ICMP, UDP y TCP. | Sí |
-| `repos/kernel-packaging` | Empaquetado `kavrion-kernel`, política, initramfs oficial, KBI, instalador `xinstall` e ISO. | No, sin manifiesto |
+| `repos/kernel-packaging` | Empaquetado `kavrion-kernel`, política, initramfs oficial, KBI, instalador `xinstall` y perfil `iso/` legado; los perfiles ISO oficiales viven en `mkxiso` (`profile/` online, `profile-full/` Hyprland). | No, sin manifiesto |
 | `repos/kernel-tests` | Smokes e2e QEMU/OVMF, fixtures y laboratorio. | No, sin manifiesto |
 | `repos/kernel-tools` | `xtask`: build, UEFI, imagen, QEMU, screenshot y dist. | Sí |
 | `repos/kernel-user` | Runtime de usuario, init y shell. | Sí |
 
 El workspace Cargo añade además `repos/kernel-libs/kma`, `libs/ext4-ro` y
 `libs/free-list-alloc`. `repos/kernel-packaging` y `repos/kernel-tests` no
-tienen `Cargo.toml`; `repos/xpm` y `repos/xpkg` tienen su propio workspace y
-quedan fuera de la raíz.
+tienen `Cargo.toml`; `repos/xpm`, `repos/xpkg` y `repos/xpm-aur` tienen su
+propio workspace y quedan fuera de la raíz.
 
 ## Repo de librerías
 
@@ -84,20 +85,23 @@ Kavrion y cada crate conserva su licencia.
 - El procedimiento de actualización está en
   `vendor/docs/actualizacion.md`.
 
-## Checkouts de integración
+## Herramientas y contexto
 
-`xpm` y `xpkg` son checkouts externos opcionales para la integración con el
-kernel. Están comentados en `scripts/repos.list`; `sync-repos.sh` no los clona
-hasta que se descomentan sus líneas.
+Los repos de herramientas viven en la organizacion `kavrion` y se clonan con
+`scripts/sync-repos.sh`; los remotos historicos de `equislinux` no se
+modifican desde el workspace.
 
 | Ruta | Origen | Rama | Función |
 |---|---|---|---|
-| `repos/xpm` | `equislinux/xpm` | `feature/kavrion-kernel` | Gestor de paquetes con la integración Kavrion. |
-| `repos/xpkg` | `equislinux/xpkg` | `feature/kavrion-kernel` | Empaquetado de kernel y módulos Kavrion. |
+| `repos/xpm` | `kavrion/xpm` | `dev` | Gestor de paquetes con la integracion Kavrion. |
+| `repos/xpkg` | `kavrion/xpkg` | `dev` | Empaquetado de kernel, modulos y herramientas Kavrion. |
+| `repos/xpm-aur` | `kavrion/xpm-aur` | `dev` | Helper AUR para xpm. |
+| `mkxiso` | `kavrion/mkxiso` | `dev` | Generador oficial de ISO live de X (Kavrion), con perfiles `profile/` online y `profile-full/` Hyprland. |
+| `kernel-meta` (privado) | `kavrion/kernel-meta` | `dev` | Contexto interno privado, ADRs y estándares. |
 
-No son miembros del workspace Cargo del kernel. Se compilan con
-`scripts/repo-cargo.sh`, que ejecuta cargo desde un directorio neutral para que
-el `vendor/` del workspace no sustituya crates.io.
+`xpm`, `xpkg` y `xpm-aur` no son miembros del workspace Cargo del kernel. Se
+compilan con `scripts/repo-cargo.sh`, que ejecuta cargo desde un directorio
+neutral para que el `vendor/` del workspace no sustituya crates.io.
 
 ## Modelo de dependencias
 
@@ -119,10 +123,11 @@ el `vendor/` del workspace no sustituya crates.io.
 | workspace | La raíz de este repositorio y su workspace Cargo. |
 | repos de componentes | Los 13 repos de Kavrion clonados en `repos/`. |
 | repo de librerías | `kavrion/libs`, clonado en `libs/`. |
-| checkouts de integración | `xpm` y `xpkg`, opcionales, en `repos/`. |
+| herramientas | `xpm`, `xpkg`, `xpm-aur` en `repos/` y `mkxiso` en `mkxiso/`. |
+| kernel-meta | Contexto interno privado (`kavrion/kernel-meta`). |
 | ESP | Directorio de trabajo que emula la partición de arranque. |
 | KBI | Imagen EFI de Kavrion: `kernel.efi` con sección `.kavrion` que embebe `initramfs.cpio`; sustituye a la UKI de systemd-stub en el arranque con `systemd-boot`. |
-| MVP | Alcance mínimo instalable: raíz ext4, systemd 262, `systemd-boot` + KBI y branding Kavrion, sin LUKS ni btrfs. |
+| MVP | Alcance mínimo instalable: raíz ext4, systemd 262, `systemd-boot` + KBI y branding X + Kavrion, sin LUKS ni btrfs. |
 
 El alcance de esta documentación es el workspace: sincronización, entorno,
 build, smokes, estructura y estado. El diseño interno de cada subsistema se

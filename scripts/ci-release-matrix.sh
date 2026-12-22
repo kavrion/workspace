@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Release validation matrix for the Kavrion workspace.
 #
-# Runs host gates (fmt, clippy workspace/UEFI, tests), builds the release ESP,
-# runs the TCG smokes (poll, filemap, pty/ptyjob when the dynamic closure is in
-# the initramfs, and matrix-smoke.sh with fixture-safe flags), and runs the KVM
+# Runs host gates (fmt, clippy workspace/UEFI, tests), packaging/tool tests
+# (kernel-packaging, xpm, xpkg, xpm-aur, mkxiso), builds the release ESP, runs
+# the TCG smokes (poll, filemap, pty/ptyjob when the dynamic closure is in the
+# initramfs, and matrix-smoke.sh with fixture-safe flags), and runs the KVM
 # release smokes when /dev/kvm and cache/f6/arch-rootfs.img are available.
 #
 # Usage: scripts/ci-release-matrix.sh
@@ -151,7 +152,40 @@ resolve_tool() {
 
 run_step fmt cargo fmt --check
 run_step clippy-workspace cargo clippy --workspace --all-targets --offline -- -D warnings
-run_step test-workspace cargo test --workspace --offline
+run_step test-workspace cargo test --workspace --offline -- --test-threads=1
+
+# --- Packaging, tools and ISO builder ----------------------------------------
+
+if [[ -f repos/kernel-packaging/tests/run.sh ]]; then
+  run_step kernel-packaging-tests bash repos/kernel-packaging/tests/run.sh
+else
+  record kernel-packaging-tests SKIP "repos/kernel-packaging/tests/run.sh missing"
+fi
+
+if [[ -f repos/xpm/Cargo.toml ]] && [[ -x scripts/repo-cargo.sh ]]; then
+  run_step xpm-tests scripts/repo-cargo.sh xpm test -p xpm-core -p xpm --offline
+else
+  record xpm-tests SKIP "repos/xpm or scripts/repo-cargo.sh missing"
+fi
+
+if [[ -f repos/xpkg/Cargo.toml ]] && [[ -x scripts/repo-cargo.sh ]]; then
+  run_step xpkg-tests scripts/repo-cargo.sh xpkg test --offline
+else
+  record xpkg-tests SKIP "repos/xpkg or scripts/repo-cargo.sh missing"
+fi
+
+if [[ -f repos/xpm-aur/Cargo.toml ]] && [[ -x scripts/repo-cargo.sh ]]; then
+  run_step xpm-aur-tests scripts/repo-cargo.sh xpm-aur test --offline
+else
+  record xpm-aur-tests SKIP "repos/xpm-aur or scripts/repo-cargo.sh missing"
+fi
+
+if [[ -x mkxiso/tests/test.sh ]]; then
+  run_step mkxiso-tests bash mkxiso/tests/test.sh
+else
+  record mkxiso-tests SKIP "mkxiso/tests/test.sh missing"
+fi
+
 run_step clippy-uefi \
   cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi \
   --bin kernel-uefi --offline -- -D warnings

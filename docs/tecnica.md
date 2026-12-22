@@ -4,9 +4,10 @@ El README raíz ya no contiene el detalle técnico del kernel. Cada componente
 mantiene su propio `docs/tecnica.md` y `docs/estructura.md`; esta página es el
 índice para llegar a esas fuentes sin duplicarlas.
 
-Los enlaces a `repos/`, `libs/` y `vendor/` resuelven después de ejecutar
-`./scripts/sync-repos.sh`. Los enlaces a `xpm` y `xpkg` requieren además
-descomentar sus líneas en `scripts/repos.list`.
+Los enlaces a `repos/`, `libs/`, `vendor/` y `mkxiso/` resuelven después de
+ejecutar `./scripts/sync-repos.sh`. `xpm`, `xpkg`, `xpm-aur`, `mkxiso` y el
+contexto privado `kernel-meta` (`kavrion/kernel-meta`) se clonan con el mismo
+script.
 
 ## Documentos de este workspace
 
@@ -55,17 +56,24 @@ Librerías en incubación:
 | Catálogo de smokes, requisitos y variables | [`repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
 | Comandos de `xtask` | [`repos/kernel-tools/docs/comandos.md`](../repos/kernel-tools/docs/comandos.md) |
 | Empaquetado y release | [`repos/kernel-packaging/docs/README.md`](../repos/kernel-packaging/docs/README.md) |
-| Instalador e ISO | [`repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) y [`repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
+| Instalador e ISO | [`repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) (perfil legado) y [`repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
 | Validación local y matriz de release | [`repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md) |
 | Dependencias vendorizadas | [`vendor/docs/README.md`](../vendor/docs/README.md) |
-| `xpm` y `xpkg` (checkouts opcionales) | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) y [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) |
+| `xpm`, `xpkg` y `xpm-aur` | [`repos/xpm/docs/README.md`](../repos/xpm/docs/README.md), [`repos/xpkg/docs/README.md`](../repos/xpkg/docs/README.md) y [`repos/xpm-aur/README.md`](../repos/xpm-aur/README.md) |
+| `mkxiso` (generador de ISO) | [`mkxiso/README.md`](../mkxiso/README.md) |
 
 ## Validación
 
-No hay CI remota: la referencia es la validación local (`cargo test --workspace
---offline`, `cargo fmt --check`, clippy host + UEFI, tests de `kernel-packaging`
-y smokes QEMU/OVMF). El estado y los pendientes vigentes están en
-[`estado-y-roadmap.md`](estado-y-roadmap.md).
+No hay CI remota: la referencia es la validación local del 2026-12-21 (`cargo
+test --workspace --offline -- --test-threads=1` 2814 tests, `cargo fmt
+--check`, clippy host + UEFI sin avisos, `kernel-packaging` 252 checks,
+`mkxiso/tests/test.sh` 786/786, `xpm` 563, `xpkg` 335, `xpm-aur` 83, y
+validación libvirt real fases `live`, `auto` e `installed` con
+`repos/kernel-tests/qemu/libvirt-live-smoke.py`). La ISO final vigente
+`out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`) está
+duplicada byte a byte en `out/kavrion-live-final4/`. El estado y los pendientes
+vigentes están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Regla de mantenimiento
 

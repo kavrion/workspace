@@ -5,11 +5,12 @@ partir de su propia ruta, así que se pueden ejecutar desde cualquier directorio
 
 | Archivo | Para qué sirve |
 |---|---|
-| [`env.sh`](env.sh) | Añade `~/.cargo/bin` al `PATH` para usar la toolchain pinneada. Se carga con `source scripts/env.sh`. |
-| [`repo-cargo.sh`](repo-cargo.sh) | Ejecuta cargo para los checkouts de integración `xpm`/`xpkg` sin que el `vendor/` del workspace sustituya crates.io. |
-| [`sync-repos.sh`](sync-repos.sh) | Clona los repos que falten en `repos/`, `libs/` y `vendor/`, descarga todas sus ramas y deja la rama indicada en `repos.list`. En repos existentes hace `fetch --all`, avanza con `--ff-only` y no cambia de rama si hay cambios locales. |
-| [`ci-release-matrix.sh`](ci-release-matrix.sh) | Matriz de release local: fmt, clippy host/UEFI, tests, `xtask image --release`, `xtask dist --release` opcional con `DIST=1`, smokes TCG, smokes KVM F6/Mesa/Wayland si existen `/dev/kvm` y `cache/f6/arch-rootfs.img`, y Secure Boot/TPM opcionales con `SECUREBOOT=1`/`TPM=1`/`FULL=1`. Escribe logs en `cache/logs/release-matrix-<timestamp>`, imprime resumen PASS/FAIL/SKIP y no usa `git` ni `sudo`. |
-| [`repos.list`](repos.list) | Lista de repos (`ruta destino`, `URL`, `rama`). Los 13 repos de Kavrion, `libs` y `vendor` van a `dev`; `xpm`/`xpkg` quedan comentados porque son checkouts externos con su propia rama. |
+| [`env.sh`](env.sh) | Añade `~/.cargo/bin` al `PATH` y exporta `KAVRION_WORKSPACE` (raíz del workspace detectada, sobreescribible), `KAVRION_META_DIR` y `KAVRION_MKXISO_DIR`. Se carga con `source scripts/env.sh`. |
+| [`repo-cargo.sh`](repo-cargo.sh) | Ejecuta cargo para los checkouts de herramientas (`xpm`, `xpkg`, `xpm-aur`) desde un directorio neutral y sin que el `vendor/` del workspace sustituya crates.io. Fija `RUSTUP_TOOLCHAIN` con el canal de `rust-toolchain.toml` si no está definido. La ISO online lo invoca con `--release --locked --offline`. |
+| [`sync-repos.sh`](sync-repos.sh) | Clona o actualiza todos los repos de `repos.list`: alinea `origin`, descarga todas las ramas (sin tocar etiquetas locales), deja la rama indicada y avanza con `--ff-only`. No cambia de rama si hay cambios locales. Los repos privados se omiten con aviso si falla el acceso. |
+| [`build-iso-online.sh`](build-iso-online.sh) | Construye la ISO online oficial de X (Kavrion): compila `xpm`/`xpkg`/`xpm-aur` con `repo-cargo.sh --release --locked --offline`, genera kernel UEFI (`xtask uefi`) e initramfs oficial, normaliza el PE de `kernel.efi` y llama a `mkxiso` con `mkxiso/profile` (`kavrion_overlay="online"`). Salida por defecto en `out/kavrion-online/`. Variables: `SOURCE_DATE_EPOCH`, `KAVRION_ALA_DATE`, `KAVRION_TARGET_DIR`, `KAVRION_WORK_DIR`, `KAVRION_XPM_CACHE` y `KAVRION_ISO_PROFILE`. |
+| [`ci-release-matrix.sh`](ci-release-matrix.sh) | Matriz de release local: fmt, clippy host/UEFI, tests del workspace, tests de `kernel-packaging`, `xpm`, `xpkg`, `xpm-aur` y `mkxiso`, `xtask image --release`, `xtask dist --release` opcional con `DIST=1`, smokes TCG, smokes KVM F6/Mesa/Wayland si existen `/dev/kvm` y `cache/f6/arch-rootfs.img`, y Secure Boot/TPM opcionales con `SECUREBOOT=1`/`TPM=1`/`FULL=1`. Escribe logs en `cache/logs/release-matrix-<timestamp>`, imprime resumen PASS/FAIL/SKIP y no usa `git` ni `sudo`. |
+| [`repos.list`](repos.list) | Lista de repos (`ruta destino`, `URL`, `rama`). Incluye `kavrion/kernel-meta` privado, los 13 componentes y `libs`/`vendor`, las herramientas `xpm`/`xpkg`/`xpm-aur` y `mkxiso`; todos en `dev`. |
 
 ## Uso
 
@@ -20,14 +21,36 @@ source scripts/env.sh
 ./scripts/sync-repos.sh
 ```
 
-El clonado es completo: `git clone` y `git fetch --all` descargan todas las
-ramas del remoto. El checkout local es solo el de la rama configurada; el
-resto queda disponible como `origin/<rama>` (por ejemplo,
-`git -C repos/kernel branch -a`).
+`env.sh` exporta `KAVRION_WORKSPACE` con la raíz del workspace (o respeta el
+valor ya definido); `repo-cargo.sh`, `build-iso-online.sh` y `mkxiso` usan esa
+variable para localizar `repos/kernel-packaging`, los binarios y los assets
+cuando se ejecutan desde otro directorio.
 
-Para incluir los checkouts de integración, descomenta sus líneas en
-`repos.list`; se clonarán en `repos/xpm` y `repos/xpkg` con la rama
-`feature/kavrion-kernel`.
+El clonado es completo: `git clone` y `git fetch --all --no-tags` descargan
+todas las ramas del remoto. El checkout local es solo el de la rama configurada;
+el resto queda disponible como `origin/<rama>` (por ejemplo,
+`git -C repos/kernel branch -a`). `kernel-meta` es privado y requiere
+credenciales de GitHub con acceso a `kavrion`; si no las hay, `sync-repos.sh`
+lo omite con aviso y continúa con el resto.
+
+Herramientas externas con su propio workspace Cargo:
+
+```bash
+scripts/repo-cargo.sh xpm test -p xpm-core -p xpm --offline
+scripts/repo-cargo.sh xpkg test --offline
+scripts/repo-cargo.sh xpm-aur test --offline
+```
+
+La ISO online oficial se construye con:
+
+```bash
+scripts/build-iso-online.sh
+KAVRION_ALA_DATE=2024/01/01 scripts/build-iso-online.sh
+```
+
+El detalle de perfiles, reproducibilidad y validación está en
+[`../mkxiso/README.md`](../mkxiso/README.md) y
+[`../docs/build-y-pruebas.md`](../docs/build-y-pruebas.md).
 
 La matriz de release local se ejecuta con:
 

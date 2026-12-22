@@ -2,6 +2,10 @@
 # Formato: <ruta> <url> <rama>
 # Las rutas son relativas a la raíz del workspace.
 # `git fetch --all` descarga todas las ramas; solo se hace checkout de la indicada.
+# Contexto interno privado (requiere acceso a kavrion/kernel-meta):
+.local/kernel-meta    https://github.com/kavrion/kernel-meta.git     dev
+
+# Componentes del kernel, librerias y dependencias vendorizadas:
 repos/kernel          https://github.com/kavrion/kernel.git          dev
 repos/kernel-abi      https://github.com/kavrion/kernel-abi.git      dev
 repos/kernel-boot     https://github.com/kavrion/kernel-boot.git     dev
@@ -18,6 +22,8 @@ repos/kernel-user     https://github.com/kavrion/kernel-user.git     dev
 libs                  https://github.com/kavrion/libs.git            dev
 vendor                https://github.com/kavrion/vendor.git          dev
 
-# Checkouts de integración externos (equislinux). Descomentar para clonarlos.
-# repos/xpm           https://github.com/equislinux/xpm.git          feature/kavrion-kernel
-# repos/xpkg          https://github.com/equislinux/xpkg.git         feature/kavrion-kernel
+# Herramientas de empaquetado, instalacion y generacion de ISO:
+repos/xpm             https://github.com/kavrion/xpm.git             dev
+repos/xpkg            https://github.com/kavrion/xpkg.git            dev
+repos/xpm-aur         https://github.com/kavrion/xpm-aur.git         dev
+mkxiso                https://github.com/kavrion/mkxiso.git           dev

@@ -1,20 +1,46 @@
 # kernel workspace — documentación
 
-Portal de documentación del workspace de build del kernel de Kavrion/X Linux.
+Portal de documentación del workspace de build del kernel de X (Kavrion).
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-17): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+Estado de referencia (2026-12-21): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
-con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` (~41 s),
-con red validada (netlink `ROUTE`/`NETLINK_GENERIC`, `lo`/`eth0` en sysfs/uevent
-con `IFINDEX`, NetworkManager gestionando ambas interfaces y DHCP del kernel
-`10.0.2.15/24`) y branding Kavrion con login `x`/`kavrion` en tty1 y zsh. El
-empaquetado con `xpkg`/`xpm`, el instalador `xinstall` y el perfil ISO están en
-`repos/kernel-packaging`. Sin CI remoto: la validación es local (workspace en
-verde, `cargo fmt --check`, clippy host + UEFI y tests de `kernel-packaging`).
-El detalle, las limitaciones y los pendientes obligatorios del propietario están
-en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` en ~28 s
+de pared (~25 s de usuarios; la caché de directorios ext4 redujo el arranque
+anterior de ~41 s). La marca visible es X + Kavrion: `os-release` con
+`NAME/PRETTY_NAME="X"`, `ID=x`, `ID_LIKE=arch`, hostname `x` y `/etc/issue`
+`X (Kavrion)`; el sistema instalado expone `/proc/version`
+`Kavrion version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0` y mantiene
+`uname -s` `Linux` por ABI. Red validada (netlink `ROUTE`/`NETLINK_GENERIC`,
+`lo`/`eth0` en sysfs/uevent con `IFINDEX`, NetworkManager habilitado por
+defecto y DHCP del kernel `10.0.2.15/24`).
+
+El configurador de `xinstall` adapta las opciones de equislinux (disco
+excluyendo el medio live, wipe/dualboot con comprobación de espacio, ESP
+auto/manual, idioma/locale, teclado, zona horaria, hostname por defecto `x`,
+usuario/contraseña, perfil full/core, escritorio
+none/sway/hyprland/niri/kde/gnome, extras, virtualización y NetworkManager),
+cancela/aborta de forma segura ante cancel/EOF, registra en
+`/tmp/kavrion-install.log`, soporta autoinstalación `cidata` y deja shell
+autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
+oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
+`repos/kernel-packaging/iso` es legado. La ISO final vigente es
+`out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+`SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit con un segundo build
+(`out/kavrion-live-final4/`). El live arranca con el kernel Kavrion real
+(ISO9660 + SquashFS + loop + overlay, UEFI systemd-boot, sin kernel Arch ni
+`quiet`), muestra el branding X + Kavrion y está validado en libvirt
+fases `live`, `auto` (core) e `installed` mediante
+`repos/kernel-tests/qemu/libvirt-live-smoke.py`. Queda pendiente repetir el E2E
+interactivo full+Hyprland con el nuevo live, además de hardware físico y
+release firmado. Validación local: workspace 2814 tests, `mkxiso` 786/786,
+`kernel-packaging` 252 checks, `xpm` 563, `xpkg` 335, `xpm-aur` 83, `cargo fmt
+--check` y clippy host + UEFI sin avisos. El detalle, las limitaciones y los
+pendientes obligatorios del propietario están en
+[`estado-y-roadmap.md`](estado-y-roadmap.md). Sin CI remoto: la validación es
+local.
 
 ## Necesitas / empieza por
 
@@ -26,7 +52,7 @@ en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 | Compilar, testear y arrancar en QEMU | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
 | Ver estado y pendientes | [`estado-y-roadmap.md`](estado-y-roadmap.md) | [`tecnica.md`](tecnica.md) |
 | Integrar `xpm` o `xpkg` | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) |
-| Empaquetar, instalar o construir ISO | [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) | [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
+| Empaquetar, instalar o construir ISO | [`build-y-pruebas.md`](build-y-pruebas.md) y [`../mkxiso/README.md`](../mkxiso/README.md) | [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) (perfil `iso/` legado) y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
 | Actualizar dependencias externas | [`../vendor/docs/actualizacion.md`](../vendor/docs/actualizacion.md) | [`../vendor/docs/README.md`](../vendor/docs/README.md) |
 | Distribuir o revisar la licencia | [`licencia.md`](licencia.md) | [`../LICENSE`](../LICENSE) |
 
@@ -38,16 +64,17 @@ en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 | [`proposito-y-alcance.md`](proposito-y-alcance.md) | Qué es y qué no es, componentes, librerías, checkouts de integración y terminología. | Antes de asumir que el workspace es un monorepo. |
 | [`estructura.md`](estructura.md) | Árbol, responsabilidad de cada ruta, qué se versiona, dónde añadir repos, scripts y docs, y límites. | Antes de crear o mover algo en la raíz. |
 | [`entorno-y-toolchain.md`](entorno-y-toolchain.md) | Rust 1.100.0, targets, `vendor/`, requisitos de host y directorios generados. | Al preparar una máquina nueva. |
-| [`build-y-pruebas.md`](build-y-pruebas.md) | Sincronización, `cargo` host y UEFI, `xtask`, smokes, laboratorio F6 y `xpm`/`xpkg`. | Para compilar y verificar un cambio. |
+| [`build-y-pruebas.md`](build-y-pruebas.md) | Sincronización, `cargo` host y UEFI, `xtask`, smokes, laboratorio F6, `xpm`/`xpkg`, ISO online y validación local. | Para compilar y verificar un cambio. |
+| [`../mkxiso/README.md`](../mkxiso/README.md) | Generador oficial de ISO (`profile/` online, `profile-full/` Hyprland): opciones, perfil, reproducibilidad, tests y límites. | Para construir o revisar la ISO. |
 | [`../vendor/docs/README.md`](../vendor/docs/README.md) | Repo `kavrion/vendor`: propósito, estructura, actualización y licencias. | Al revisar o actualizar dependencias externas. |
-| [`estado-y-roadmap.md`](estado-y-roadmap.md) | Estado por fases, ramas y pendientes. | Para planificar o revisar deuda. |
+| [`estado-y-roadmap.md`](estado-y-roadmap.md) | Estado por fases, ramas, pendientes y matriz de release local. | Para planificar o revisar deuda. |
 | [`licencia.md`](licencia.md) | Doble licencia, archivos y contacto comercial. | Antes de distribuir. |
 | [`tecnica.md`](tecnica.md) | Índice de la documentación técnica de cada componente. | Para localizar el diseño de un subsistema. |
-| [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización y `cargo` para `xpm`/`xpkg`. | Al ejecutar scripts del workspace. |
+| [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización, `repo-cargo`, ISO online y matriz de release para `xpm`/`xpkg`/`xpm-aur`. | Al ejecutar scripts del workspace. |
 
-Los enlaces a `repos/`, `libs/` y `vendor/` solo resuelven después de ejecutar
-`./scripts/sync-repos.sh`. Los enlaces a `xpm` y `xpkg` requieren además
-descomentar sus líneas en `scripts/repos.list`.
+Los enlaces a `repos/`, `libs/`, `vendor/` y `mkxiso/` resuelven después de
+ejecutar `./scripts/sync-repos.sh`. `kernel-meta` es un repo privado
+(`kavrion/kernel-meta`) y puede omitirse con aviso si no hay credenciales.
 
 ## Convenciones
 

@@ -33,6 +33,7 @@ kernel/
 │   └── tecnica.md
 ├── scripts/
 │   ├── README.md
+│   ├── build-iso-online.sh
 │   ├── ci-release-matrix.sh
 │   ├── env.sh
 │   ├── repo-cargo.sh
@@ -53,15 +54,19 @@ kernel/
 │   ├── kernel-tests/
 │   ├── kernel-tools/
 │   ├── kernel-user/
-│   ├── xpm/                   # checkout opcional
-│   └── xpkg/                  # checkout opcional
+│   ├── xpm/                   # repo kavrion/xpm
+│   ├── xpkg/                  # repo kavrion/xpkg
+│   └── xpm-aur/               # repo kavrion/xpm-aur
+├── kernel-meta/               # repo kavrion/kernel-meta (privado, ignorado)
+├── mkxiso/                    # repo kavrion/mkxiso (ignorado); perfil online/ y profile-full/
 ├── libs/                      # ignorado; repo kavrion/libs
 │   ├── ext4-ro/
 │   └── free-list-alloc/
 ├── target/                    # generado
 ├── esp/                       # generado
 ├── dist/                      # generado
-└── cache/                     # generado; laboratorio y fixtures
+├── out/                       # generado; ISO online
+└── cache/                     # generado; laboratorio, fixtures, logs y caché xpm
 ```
 
 ## Responsabilidad de cada ruta
@@ -70,18 +75,21 @@ kernel/
 |---|---|---|
 | `README.md` y `docs/` | Presentación del workspace y documentación de orquestación. | Sí |
 | `.github/workflows/` | Workflows de GitHub Actions conservados solo con disparo manual (`workflow_dispatch`); no hay CI remota automática. La validación del workspace es local. | Sí |
-| `scripts/` | Toolchain, sincronización, `repos.list`, cargo para `xpm`/`xpkg` y matriz de release `ci-release-matrix.sh`. | Sí |
+| `scripts/` | Toolchain, sincronización, `repos.list`, `repo-cargo.sh` para `xpm`/`xpkg`/`xpm-aur`, construcción de ISO online `build-iso-online.sh` y matriz de release `ci-release-matrix.sh`. | Sí |
 | `Cargo.toml` | Miembros del workspace, exclusiones y perfil de release. | Sí |
 | `Cargo.lock` | Versiones resueltas de las dependencias. | Sí |
 | `rust-toolchain.toml` | Canal 1.100.0, componentes y targets. | Sí |
 | `.cargo/config.toml` | Sustitución de crates.io por `vendor/` y alias `xtask`. | Sí |
 | `vendor/` | Repo `kavrion/vendor`: fuentes vendorizadas para compilar sin red. | No (repo aparte) |
-| `repos/` | Repos de componentes y checkouts de integración. | No |
+| `repos/` | Repos de componentes y herramientas (`xpm`, `xpkg`, `xpm-aur`). | No |
+| `kernel-meta/` | Repo privado `kavrion/kernel-meta`: ADRs, estándares y contexto interno. | No (repo aparte) |
+| `mkxiso/` | Repo `kavrion/mkxiso`: generador oficial de ISO con perfiles `profile/` (online) y `profile-full/` (Hyprland). | No (repo aparte) |
 | `libs/` | Repo de librerías en incubación. | No |
 | `target/` | Artefactos de Cargo y logs de smokes. | No |
 | `esp/` | ESP de trabajo con `BOOTX64.EFI` e `initramfs.cpio`. | No |
 | `dist/` | Tarball de fuentes, `SHA256SUMS` y `README` del release. | No |
-| `cache/` | Laboratorio F6: bootstrap Arch, imágenes ext4, imágenes qcow2 de la VM, shim, fixtures de userland y logs (incluido `cache/live-test/`). | No |
+| `out/` | Salida generada de ISO (por ejemplo `out/kavrion-live-final3/` con `scripts/build-iso-online.sh`). | No |
+| `cache/` | Laboratorio F6: bootstrap Arch, imágenes ext4, imágenes qcow2 de la VM, shim, fixtures de userland, logs (incluido `cache/live-test/`), logs de la matriz de release en `cache/logs/` y caché de xpm. | No |
 | `LICENSE`, `LICENSE-GPL-3.0`, `COMMERCIAL.md`, `NOTICE` | Licencia doble, texto GPL, términos comerciales y atribución. | Sí |
 | `.gitignore` | Reglas de exclusión de repos clonados, artefactos y secretos. | Sí |
 
@@ -96,11 +104,12 @@ clonados y el material que no debe publicarse:
 
 | Ruta | Origen |
 |---|---|
-| `repos/`, `libs/`, `vendor/` | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
+| `repos/`, `libs/`, `vendor/`, `mkxiso/` y `kernel-meta` (privado) | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
 | `target/` | `cargo build`, `cargo test`, `cargo clippy` y logs de smokes. |
 | `esp/` | `cargo xtask image`, `run` o `screenshot`. |
 | `dist/` | `cargo xtask dist`. |
-| `cache/` | Laboratorio F6 y fixtures locales. |
+| `out/` | `scripts/build-iso-online.sh` (ISO online y checksum). |
+| `cache/` | Laboratorio F6, fixtures locales, logs de la matriz de release y caché de xpm. |
 | `*.img`, `*.log` | Imágenes y trazas de pruebas. |
 | Claves y secretos | Nunca se versionan; se mantienen fuera del repo. |
 
@@ -113,14 +122,15 @@ aunque contengan un `.git`; no son submódulos.
 - El workspace Cargo tiene 14 miembros: 11 de los 13 repos de componentes,
   `libs/ext4-ro`, `libs/free-list-alloc` y `repos/kernel-libs/kma`.
 - `repos/kernel-packaging` y `repos/kernel-tests` no tienen `Cargo.toml` y se
-  excluyen. `repos/xpm` y `repos/xpkg` también, porque tienen su propio
-  workspace.
+  excluyen. `repos/xpm`, `repos/xpkg` y `repos/xpm-aur` también, porque tienen
+  su propio workspace Cargo.
 - Los crates de los componentes se enlazan con `path = "../kernel-*"`. El layout
   `repos/<repo>` es un requisito del build; el workspace no copia el código de
   los componentes.
-- `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm` y
-  `xpkg` se compilan con `scripts/repo-cargo.sh` para no heredar esa
-  sustitución.
+- `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm`, `xpkg`
+  y `xpm-aur` se compilan con `scripts/repo-cargo.sh` (que fija la toolchain
+  pinneada desde `rust-toolchain.toml`) para no heredar esa sustitución.
+  `mkxiso` es Bash independiente y `kernel-meta` es contexto privado.
 
 ## Dónde añadir
 
@@ -170,5 +180,6 @@ aunque contengan un `.git`; no son submódulos.
   el código vendorizado y cada componente conservan los suyos.
 - La documentación pública no incluye rutas absolutas locales, datos de entorno
   ni material de trabajo privado.
-- Los cambios de integración de `xpm` y `xpkg` viven en su rama
-  `feature/kavrion-kernel` y en sus módulos; no se reestructuran desde aquí.
+- `xpm`, `xpkg`, `xpm-aur`, `mkxiso` y `kernel-meta` viven en repos `kavrion`
+  y se integran en el workspace con rama `dev`; los remotos `equislinux`
+  quedan como referencia histórica y no se modifican desde aquí.

@@ -11,13 +11,13 @@ a ella.
 source scripts/env.sh
 ```
 
-`sync-repos.sh` clona los repos que falten en `repos/`, `libs/` y `vendor/`, descarga todas
-las ramas y etiquetas, deja la rama indicada en `scripts/repos.list` y avanza
-con `merge --ff-only`. No cambia de rama si un repo tiene cambios locales y un
-fallo de avance no detiene al resto.
-
-`xpm` y `xpkg` están comentados en `repos.list`. Descomenta sus líneas solo si
-necesitas los checkouts de integración.
+`sync-repos.sh` clona o actualiza los repos de `scripts/repos.list` (componentes
+en `repos/`, `libs/`, `vendor/`, herramientas `xpm`/`xpkg`/`xpm-aur`, `mkxiso`
+y el contexto privado `kernel-meta` de `kavrion/kernel-meta`), alinea `origin`,
+descarga todas las ramas sin tocar etiquetas locales, deja la rama `dev` y
+avanza con `merge --ff-only`. No cambia de rama si un repo tiene cambios
+locales y un fallo de avance no detiene al resto. Si no hay credenciales para el
+repo privado `kavrion/kernel-meta`, lo omite con aviso.
 
 Sin `repos/`, `libs/` y `vendor/` clonados, el workspace Cargo no resuelve sus miembros y
 los comandos de esta página fallan.
@@ -33,10 +33,14 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia de la última validación local (2026-12-17) está en verde:
-`cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
-tests de `kernel-packaging`. El número exacto de tests del workspace lo imprime
-`cargo test`. No uses `--all-features` en el workspace:
+La referencia vigente es la validación local del 2026-12-21 (detalle más abajo):
+`cargo test --workspace --offline -- --test-threads=1` (2814 tests), `cargo
+fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging` (252
+checks), `mkxiso` (786/786), `xpm` (563), `xpkg` (335), `xpm-aur` (83) y
+validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py`.
+La validación histórica del 2026-12-20 con kernel Arch de compatibilidad quedó
+registrada más abajo. El número exacto de tests del workspace lo
+imprime `cargo test`. No uses `--all-features` en el workspace:
 activa la feature `uefi` del crate `kernel` para el host. El stub se compila
 aparte con su target.
 
@@ -150,31 +154,37 @@ Sin `F6_SYSTEMD`, el smoke monta la imagen y prueba `chroot` y un binario
 dinámico. Con `F6_SYSTEMD=1` arranca systemd como PID 1 y exige
 `Startup finished in`, el marcador de arranque completado que acompaña a
 `multi-user.target`. La validación final del arranque instalado sobre QEMU/OVMF
-usa la imagen `cache/live-test/target.qcow2` y deja el log en
-`cache/live-test/final3-serial.log` (~41 s hasta `Multi-User System`, 0 unidades
-fallidas). El estado actual está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+usa la imagen `cache/live-test/install-target.qcow2` y deja el log en
+`cache/live-test/final4-serial.log` (~28 s de pared hasta login; `Startup
+finished in 250ms (kernel) + 24.897s (userspace) = 25.148s`). El estado actual
+está en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
-## Checkouts de integración `xpm` y `xpkg`
+## Herramientas `xpm`, `xpkg` y `xpm-aur`
 
-Habilita sus líneas en `scripts/repos.list`, ejecuta `./scripts/sync-repos.sh` y
-usa el wrapper. No ejecutes cargo directamente dentro de esos checkouts: heredan
-la sustitución de crates.io del workspace.
+`repos/xpm`, `repos/xpkg` y `repos/xpm-aur` se clonan con `./scripts/sync-repos.sh`
+y se compilan con el wrapper. No ejecutes cargo directamente dentro de esos
+checkouts: heredan la sustitución de crates.io del workspace.
 
 ```bash
 scripts/repo-cargo.sh xpm test -p xpm-core -p xpm --offline
 scripts/repo-cargo.sh xpm build -p xpm --release --offline
 scripts/repo-cargo.sh xpkg test --offline
+scripts/repo-cargo.sh xpm-aur test --offline
 ```
 
-El wrapper cambia a un directorio neutral, usa `--manifest-path` y mantiene el
-cache normal de Cargo. Los checkouts no forman parte del workspace raíz y no se
-prueban con `cargo test --workspace`.
+El wrapper cambia a un directorio neutral, usa `--manifest-path`, fija
+`RUSTUP_TOOLCHAIN` con el canal de `rust-toolchain.toml` si no está definido y
+mantiene el cache normal de Cargo. `scripts/build-iso-online.sh` lo invoca con
+`--release --locked --offline` para `xpm`, `xpkg` y `xpm-aur`. Los checkouts no
+forman parte del workspace raíz y no se prueban con `cargo test --workspace`.
 
 ## Empaquetado, instalador e ISO
 
 El empaquetado real, el repositorio local `kavrion.db`, el instalador
-`xinstall`, los scripts `x` portados de equislinux y el perfil ISO viven en
-`repos/kernel-packaging`:
+`xinstall` y los scripts `x` portados de equislinux viven en
+`repos/kernel-packaging`; su perfil `iso/` es legado. El generador oficial y los
+perfiles ISO actuales viven en `mkxiso` (`profile/` online y `profile-full/`
+Hyprland):
 
 ```bash
 # Construir .xp con xpkg y el repositorio local cache/kavrion-repo/repo/
@@ -187,19 +197,42 @@ bash repos/kernel-packaging/tests/run.sh
 X_DRY=1 X_INSTALL_JSON=/tmp/x-install.json \
   bash repos/kernel-packaging/installer/install.sh
 
-# ISO (host con mkarchiso y root)
-bash repos/kernel-packaging/iso/build-iso.sh
+# ISO online oficial (perfil mkxiso/profile, kavrion_overlay="online")
+bash scripts/build-iso-online.sh
 ```
 
-Detalle completo en
+El perfil `mkxiso/profile` requiere binarios `xpm`/`xpkg`/`xpm-aur` y assets de
+kernel/initramfs (`KAVRION_KERNEL_EFI`/`KAVRION_ONLINE_INITRAMFS` o equivalentes);
+`scripts/build-iso-online.sh` los compila y exporta antes de llamar a `mkxiso`.
+El detalle completo está en [`../mkxiso/README.md`](../mkxiso/README.md) y, para
+el empaquetado/instalador y el perfil legado, en
 [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md)
-y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
+y
+[`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
 
 ## Validación local y matriz de release
 
 No hay CI remota: todas las pruebas, builds y verificaciones se ejecutan en
 local. Los workflows de `.github/workflows/` se conservan solo para disparo
 manual (`workflow_dispatch`) y no son dependencia del proyecto.
+
+Validación libvirt real (fases encadenables; `auto` incluye también la fase
+`installed`):
+
+```bash
+python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
+  --iso out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso \
+  --phase live --keep --workdir /tmp/kav-live
+python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
+  --iso out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso \
+  --phase auto --keep --workdir /tmp/kav-auto --timeout-install 1650
+```
+
+Crea dominios libvirt temporales (q35, OVMF 4m + NVRAM propia, virtio-blk,
+virtio-gpu, virtio-rng, xHCI, CD SATA, PS/2 y red virtio) con UUID y discos
+qcow2 privados, sin tocar dominios ni UUID del usuario. Comprueba branding,
+`/proc/version` Kavrion, nodos de dispositivo, autoinstalación `core` por
+`cidata`, login `x`/`kavrion` y `/etc/os-release` del disco instalado.
 
 La matriz de release en local es:
 
@@ -213,27 +246,179 @@ PASS/FAIL/SKIP y devuelve código distinto de cero si algo falla. No ejecuta
 `git` ni requiere `sudo`. El detalle de pasos, fixtures y variables está en
 [`../repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md).
 
-Validación local de referencia (2026-12-17):
+Validación local histórica (2026-12-17):
 
-- `cargo test --workspace --offline`, `cargo fmt --check`, clippy host + UEFI y
+- `cargo test --workspace --offline -- --test-threads=1`, `cargo fmt --check`, clippy host + UEFI y
   tests de `kernel-packaging`: OK.
-- QEMU/OVMF final sobre la imagen instalada: ~41 s hasta `Multi-User System`,
-  0 unidades fallidas, sin crash de GLib; único `kernel: enosys 467` benigno.
+- QEMU/OVMF final sobre la imagen instalada: ~28 s de pared hasta login (`250ms` kernel + `24.897s` userspace),
+  validación post-instalación superada (`polkit.service` falla en el perfil
+  `core` mínimo, limitación conocida), sin crash de GLib; único `kernel: enosys
+  467` benigno.
 - Imagen `cache/live-test/target.qcow2` y log
   `cache/live-test/final3-serial.log`.
+
+
+## Validación local de referencia (2026-12-21, live Kavrion real)
+
+- **ISO final vigente:** `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso`
+  (873.371.648 bytes, SHA-256
+  `9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+  `SOURCE_DATE_EPOCH=1797724800`). El segundo build independiente
+  `out/kavrion-live-final4/kavrion-2026.12.20-x86_64.iso` tiene el mismo
+  SHA-256 (comparado con `cmp`): reproducibilidad bit a bit con workdirs
+  limpios (`mkxiso-kavrion-final3` y `mkxiso-kavrion-final4`).
+- **Live Kavrion real en libvirt:** `libvirt-live-smoke.py --phase live` OK
+  con dominio q35/OVMF 4m/virtio-gpu/virtio-rng/xHCI/SATA/virtio-net. El
+  serial muestra `X (Kavrion): medium /dev/sr0`, `ISO9660 mounted`, `loop
+  attached /dev/loop0`, `SquashFS mounted`, `overlay ready` y `Startup
+  finished in 5.090s`; valida `/proc/version` Kavrion, `uname -s=Linux` por
+  ABI, `/etc/issue` `X (Kavrion)`, `os-release` X y nodos `/dev/sr0`,
+  `/dev/vda`, `/dev/loop0`, `/dev/loop-control`; guarda captura de pantalla.
+- **Autoinstalación `core` y arranque instalado en libvirt:** el mismo ISO
+  pasó `--phase auto` (que incluye `installed`) con `X_AUR_TOOLS=0` en
+  `cidata` (`x-install.env`): `autoinstall phase OK`, `installed phase OK`,
+  `KAVRION_INSTALL_DONE`, `post-install validation passed`, sin
+  `target is busy` ni `warning: target filesystems busy`. Tiempo de pared del
+  ciclo auto+installed ~23 min 55 s en la VM de 14 GiB/4 vCPU (el arranque
+  instalado tras el apagado tardó ~26 s); el log de arranque instalado muestra
+  `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
+  login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X.
+- **Correcciones necesarias para cerrar el ciclo:** `mkfs.ext4` con
+  `-E revision=1` y features explícitas sin `metadata_csum` (evita grupos
+  sin inicializar y ENOSPC); `bind_pseudo` después de instalar
+  `filesystem`/`bash`; descarga con `BufWriter` y extracción secuencial
+  (`XPM_EXTRACT_WORKERS=1`) para no fragmentar extents; inserción de
+  directorios ext4-ro desde el final y caché de ausencias; volcado de
+  barreras diferidas al soltar el último inodo del montaje; lectura/escritura
+  de ACL POSIX (`system.posix_acl_access/default` con nombre vacío en ext4);
+  `readlinkat(fd, "", ...)` sobre `O_PATH` para tmpfiles; liberación de locks
+  OFD al cerrar el descriptor (sysusers/useradd); aceptación modelada de
+  `unshare(CLONE_NEWPID)` para `arch-chroot`.
+- **Pruebas de host en verde:** `cargo test --workspace --offline --
+  --test-threads=1` = 2814 tests (1 ignorado), `cargo fmt --check`, clippy
+  host + UEFI con `-D warnings`, `kernel-packaging/tests/run.sh` = 252 checks
+  `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 563, `xpkg` 335,
+  `xpm-aur` 83. Evidencia en `.local/tmp/final3-validation/` (logs de
+  validación, builds y tests; no versionada).
+- **Pendiente:** repetir el E2E interactivo full+Hyprland con este live
+  Kavrion, release firmado con claves del propietario y validación en hardware
+  físico (Secure Boot/TPM reales).
+
+## Validación local histórica (2026-12-20, kernel Arch de compatibilidad)
+
+- **ISO final:** `out/kavrion-online/kavrion-2026.12.20-x86_64.iso`
+  (1.245.003.776 bytes, SHA-256
+  `82243b58d2250a49b7fc25ee6b1905a849e3af086358465d6a7964bdd640b8a0`,
+  `SOURCE_DATE_EPOCH=1797724800`). Dos builds con workdirs limpios
+  (`mkxiso-online-final21` y `mkxiso-online-final22`) produjeron el mismo hash
+  bit a bit.
+- **Branding X + Kavrion:** en el log de arranque del sistema instalado no
+  aparecen `Linux`, `Arch`, `X Linux` ni `Kavrion Linux`; login y `/etc/issue`
+  muestran `X (Kavrion)`, `/etc/os-release` es `NAME/PRETTY_NAME="X"` e
+  `ID=x`, y `/proc/version` es `Kavrion version 0.1.0-kavrion (Kavrion) #1
+  Kavrion 0.1.0` (`uname -s` sigue siendo `Linux` por ABI). El live de
+  compatibilidad usa `quiet` y títulos `X (Kavrion)`.
+- **Autoinstalación E2E final (`core`, `X_AUR_TOOLS=0`):** sobre QEMU/OVMF/KVM
+  con `cidata`; `KAVRION_INSTALL_DONE` en ~156 s, validación post-instalación
+  completa, sin `warning: target filesystems busy` ni `target is busy`, y
+  apagado automático. El qcow2 instalado arranca solo (sin ISO) por
+  systemd-boot -> KBI -> Kavrion: `kernel: ext4 mounted partition=2`,
+  `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
+  systemd `running` y login `x`/`kavrion` correcto.
+- **Pruebas:** `repos/kernel-packaging/tests/run.sh` OK (252 checks `ok -`,
+  shellcheck y guards incluidos); `mkxiso/tests/test.sh` 785 passed / 0 failed /
+  0 skipped; `scripts/ci-release-matrix.sh` 16 PASS / 0 FAIL / 7 SKIP (`fmt`,
+  `clippy-workspace`, `test-workspace`, `kernel-packaging-tests`, `xpm-tests`,
+  `xpkg-tests`, `xpm-aur-tests`, `mkxiso-tests`, `clippy-uefi`,
+  `image-release`, `esp-artifacts` y smokes QEMU; los SKIP son los pasos
+  opt-in o sin rootfs cacheado).
+- **E2E interactivo full+Hyprland (14 GiB/4 vCPU, AUR vía `xpm-aur`):**
+  completado en 1257 s con `KAVRION_INSTALL_DONE`, todos los AUR de Hyprland y
+  `xfetch-core-bin`/`xtop-bin`, validación post-instalación completa y log sin
+  `target is busy`, `warning: target filesystems busy` ni `umount:`. El qcow2
+  instalado arranca por UEFI/systemd-boot/KBI/Kavrion hasta Graphical
+  Interface con SDDM, login `x`/`kavrion` (zsh), `/proc/version` Kavrion,
+  `/etc/issue` `X (Kavrion)` y `os-release` X; no aparecen `Arch`, `X Linux`
+  ni `Kavrion Linux` en el arranque (`Linux` solo en `uname -s`). `systemd`
+  queda `degraded` en la VM por `power-profiles-daemon`, no por el sistema
+  base. Nota: con 8 GiB el instalador serializa AUR (`--jobs 1` por RAM) y
+  puede agotar timeouts largos; la VM del usuario tiene 14 GiB y usa 4 jobs.
 
 ## Verificación mínima
 
 | Comprobación | Comando | Señal |
 |---|---|---|
 | Toolchain | `rustc --version` | `rustc 1.100.0`. |
-| Host | `cargo test --workspace --offline` | Código 0; tests de host en verde. |
+| Host | `cargo test --workspace --offline -- --test-threads=1` | Código 0; tests de host en verde. |
 | Formato y lint | `cargo fmt --check` y clippy host + UEFI con `-D warnings` | Sin avisos. |
 | Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
 | Empaquetado | `bash repos/kernel-packaging/tests/run.sh` | `kernel-packaging: ok`. |
-| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 5 `.xp`. |
+| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 11 `.xp` (6 base + 5 extras Hyprland). |
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
 | Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
 | Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |
+
+## ISO online de X (kernel Kavrion)
+
+- Construir: `scripts/build-iso-online.sh` (salida por defecto en
+  `out/kavrion-online/`). Compila `xpm`, `xpkg`, `xpm-aur` y el kernel UEFI,
+  genera el initramfs oficial y llama a `mkxiso` con el perfil online.
+- Reproducibilidad: el script usa `SOURCE_DATE_EPOCH` (por defecto el fichero
+  `mkxiso/profile/source-date-epoch`), fija `umask`/locale/TZ, compila
+  `xpm`/`xpkg`/`xpm-aur` mediante `scripts/repo-cargo.sh` con el toolchain
+  pinneado (`RUSTUP_TOOLCHAIN` de `rust-toolchain.toml`) y `--locked --offline`,
+  remapea rutas de Cargo/workspace (`--remap-path-prefix`) y normaliza el
+  timestamp/checksum PE de `kernel.efi`. `mkxiso` elimina estado de build no determinista
+  (journals de xpm, keyring GPG de build, `aux-cache` de ldconfig, backups de
+  sysusers), normaliza `/etc/shadow` a la fecha de build y fija timestamps de
+  inodo y superbloque en squashfs. Dos builds con el mismo perfil, cache y
+  `SOURCE_DATE_EPOCH` producen el mismo ISO bit a bit. Para congelar paquetes
+  online usar `KAVRION_ALA_DATE=YYYY/MM/DD` (Arch Linux Archive).
+- El ISO no contiene `.xp` ni repo Kavrion local; el instalador descarga
+  paquetes usuario/Arch/AUR online con `xpm`/`xpm-aur` y copia kernel, scripts y
+  herramientas desde el medio live al target.
+- Arranque live: el perfil `profile/` usa por defecto el live Kavrion real
+  (`initramfs_mode="kavrion"`, `live_kernel_package="kavrion-kernel"`,
+  `bootmodes=('uefi.systemd-boot')`); `scripts/build-iso-online.sh` construye y
+  pasa `--kavrion-live --kavrion-kernel-efi ... --kavrion-initramfs ...`. El
+  KBI arranca con el initramfs live, monta ISO9660 + SquashFS + loop + overlay
+  y muestra trazas propias `X (Kavrion): ...` por consola/serie sin `quiet` ni
+  kernel Arch en la ISO. El hook
+  `mkxiso/profile/hooks/post_packages/10-x-branding.sh` escribe
+  `os-release` `NAME/PRETTY_NAME="X"` (`ID=x`, `ID_LIKE=arch`), `/etc/issue`
+  `X (Kavrion)`, hostname `x`, MOTD X, elimina `/etc/arch-release`, enmascara
+  el timer de `archlinux-keyring` y marca los binarios systemd live (`-arch` ->
+  `-kavr`). El kernel Kavrion (live e instalado) expone `/proc/version` como
+  `Kavrion version ...` y `uname -s` sigue siendo `Linux` por compatibilidad
+  ABI.
+- Al arrancar, `tty1` autologuea root y ejecuta `xinstall`; al salir/cancelar
+  el instalador (o con `kavrion.no_tui=1`) queda una shell autologueada con
+  `/usr/bin/xpm`, `/usr/bin/xpm-aur` y `/etc/xpm.conf` preconfigurados para
+  instalar paquetes online manualmente. `ttyS0` ofrece shell autologueada.
+- El configurador (`installer/configurator.sh`) cubre espejo de opciones de
+  equislinux adaptado a Kavrion: disco (excluyendo el medio live), wipe o
+  dualboot con comprobación de espacio libre, ESP auto/manual 4-10 GiB,
+  idioma/locale, teclado, zona horaria, hostname (defecto `x`), usuario y
+  contraseña, perfil full/core, escritorio none/sway/hyprland/niri/kde/gnome,
+  paquetes extra, virtualización y NetworkManager; el backend xpm, kernel
+  Kavrion y systemd-boot son fijos y se informa de que LUKS/btrfs/NVIDIA no
+  están soportados. Las selecciones canceladas o EOF abortan sin aplicar
+  valores por defecto destructivos. El log interactivo captura toda la salida
+  (incluido xpm/xpm-aur) en `/tmp/kavrion-install.log`.
+- El instalador instala esos paquetes con `xpm` y los exige en la validación
+  post-instalación; comprueba espacio libre antes de las fases AUR y limpia
+  `/var/cache/xpm/pkg` y las cachés de `xpm-aur` (`/var/lib/archbuild/xpm-aur`,
+  `~/.cache/xpm-aur`) al terminar.
+- Desmontaje limpio del target: el instalador hace privada la propagación de
+  `/` (`mount --make-rprivate /`) antes de montar `/mnt`, evita `rbind` de
+  pseudo-filesystems live, y antes de desmontar detiene procesos con
+  root/cwd/exe/fd/maps/cmdline bajo `/mnt` (incluidos `gpg-agent`/`scdaemon`
+  vivos con `--homedir /mnt/...`, cuyos sockets Unix mantenían el montaje
+  ocupado aunque su fd resolviera a `socket:[inode]`) y ejecuta
+  `gpgconf --kill all` para los keyrings del target. El `umount -Rl` queda solo
+  como último recurso.
+- Estado validado: ver la sección de validación local de referencia
+  (2026-12-20), [`estado-y-roadmap.md`](estado-y-roadmap.md) y la matriz local
+  `scripts/ci-release-matrix.sh`.
