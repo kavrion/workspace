@@ -34,7 +34,7 @@ Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
 La referencia vigente es la validación local del 2026-12-22 (detalle más abajo):
-`cargo test --workspace --offline -- --test-threads=1` (2816 tests, 1 ignorado),
+`cargo test --workspace --offline -- --test-threads=1` (2825 tests, 1 ignorado),
 `cargo fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging`
 (252 checks), `mkxiso` (786/786), `xpm` (564), `xpkg` (335), `xpm-aur` (83) y
 validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py`.
@@ -221,10 +221,10 @@ Validación libvirt real (fases encadenables; `auto` incluye también la fase
 
 ```bash
 python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-live-final57/kavrion-2026.12.20-x86_64.iso \
   --phase live --keep --workdir /tmp/kav-live
 python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-live-final57/kavrion-2026.12.20-x86_64.iso \
   --phase auto --keep --workdir /tmp/kav-auto --timeout-install 1650
 ```
 
@@ -258,15 +258,15 @@ Validación local histórica (2026-12-17):
   `cache/live-test/final3-serial.log`.
 
 
-## Validación local de referencia (2026-12-22, live Kavrion real y rendimiento)
+## Validación local de referencia (2026-12-23, live Kavrion real y rendimiento)
 
-- **ISO final vigente:** `out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso`
-  (873.875.456 bytes, SHA-256
-  `7129e16a0f50289fda91493f78b4eb6b5cf2033581aa6d5d6def20df2165e86e`,
+- **ISO final vigente:** `out/kavrion-live-final57/kavrion-2026.12.20-x86_64.iso`
+  (870.481.920 bytes, SHA-256
+  `b45af54df3224c6f91a8db6efaa905f4fb70f16352c02eb149217815c4d06c94`,
   `SOURCE_DATE_EPOCH=1797724800`). El segundo build independiente
-  `out/kavrion-live-final32/kavrion-2026.12.20-x86_64.iso` tiene el mismo
+  `out/kavrion-live-final58/kavrion-2026.12.20-x86_64.iso` tiene el mismo
   SHA-256 (comparado con `cmp`): reproducibilidad bit a bit con workdirs
-  limpios (`mkxiso-kavrion-final31` y `mkxiso-kavrion-final32`).
+  limpios (`mkxiso-kavrion-final57` y `mkxiso-kavrion-final58`).
 - **Live Kavrion real en libvirt:** `libvirt-live-smoke.py --phase all` OK
   con dominio q35/OVMF 4m/virtio-gpu/virtio-rng/xHCI/SATA/virtio-net. El
   serial muestra `X (Kavrion): medium /dev/sr0`, `ISO9660 mounted`, `loop
@@ -279,15 +279,14 @@ Validación local histórica (2026-12-17):
   `cidata` (`x-install.env`): `autoinstall phase OK`, `installed phase OK`,
   `KAVRION_INSTALL_DONE`, `post-install validation passed`, sin
   `target is busy` ni `warning: target filesystems busy`. El ciclo `--phase
-  all` completo tardó 8 min 52 s en la VM de 14 GiB/4 vCPU (la
-  autoinstalación `core` quedó en ~8,5 min frente a ~23 min de la
+  all` completo tardó 13 min 53 s en la VM de 14 GiB/4 vCPU (la
+  autoinstalación `core` quedó en ~12 min 50 s frente a ~23 min de la
   referencia anterior; el arranque instalado tras el apagado tardó ~26 s). El
   log de arranque instalado muestra
   `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
   login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X. Evidencia:
-  `.local/tmp/final31-live/` (`live-serial.log`, `live-screen.ppm`) y
-  `.local/tmp/final31-auto3/` (`autoinstall-serial.log`,
-  `installed-serial.log`).
+  `.local/tmp/final57-all/` (`live-serial.log`, `live-screen.ppm`,
+  `autoinstall-serial.log`, `installed-serial.log`).
 - **Correcciones necesarias para cerrar el ciclo:** `mkfs.ext4` con
   `-E revision=1` y features explícitas sin `metadata_csum` (evita grupos
   sin inicializar y ENOSPC); `bind_pseudo` después de instalar
@@ -307,15 +306,23 @@ Validación local histórica (2026-12-17):
   OFD al cerrar el descriptor (sysusers/useradd); aceptación modelada de
   `unshare(CLONE_NEWPID)` para `arch-chroot`.
 - **Pruebas de host en verde:** `cargo test --workspace --offline --
-  --test-threads=1` = 2816 tests (1 ignorado), `cargo fmt --check`, clippy
+  --test-threads=1` = 2825 tests (1 ignorado), `cargo fmt --check`, clippy
   host + UEFI con `-D warnings`, `kernel-packaging/tests/run.sh` = 252 checks
   `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 564, `xpkg` 335,
   `xpm-aur` 83. Evidencia en `.local/tmp/` (logs de validación, builds y
   tests; no versionada).
-- **Pendiente:** release firmado con claves del propietario y validación en
-  hardware físico (Secure Boot/TPM reales); el E2E interactivo
-  full+Hyprland con este live Kavrion se mantiene en el estado de entrega
-  documentado en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+- **E2E interactivo full+Hyprland:** con `final57` se instalaron 623 paquetes
+  oficiales, 6 bases AUR (incluidos `quickshell-git` y `swayosd-git` con
+  Ninja/`ppoll`) y `xfetch`/`xtop`; el wrapper de 3 h agotó el tiempo en el
+  último paso de `x setup --user` (`== nvim config`). La finalización
+  (`x setup --user`, `x kernel sync`, sellos `.updated`) se completó
+  manualmente sobre el disco y el sistema arranca con KBI/systemd-boot y SDDM
+  activo, pero el login gráfico Hyprland queda pendiente: el bus de usuario
+  `dbus-broker-launch --scope user` falla con `launcher_add_listener ...
+  Invalid argument` y el greeter termina en `HELPER_SESSION_ERROR`.
+- **Pendiente:** corregir el bus de usuario `dbus-broker` para el login gráfico
+  Hyprland vía SDDM; release firmado con claves del propietario y validación en
+  hardware físico (Secure Boot/TPM reales).
 
 ## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
 
