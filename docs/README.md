@@ -29,24 +29,32 @@ cancela/aborta de forma segura ante cancel/EOF, registra en
 autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
 oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
 `repos/kernel-packaging/iso` es legado. La ISO final vigente es
-`out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso` (873.875.456 bytes,
+`out/kavrion-live-final57/kavrion-2026.12.20-x86_64.iso` (870.481.920 bytes,
 SHA-256
-`7129e16a0f50289fda91493f78b4eb6b5cf2033581aa6d5d6def20df2165e86e`,
+`b45af54df3224c6f91a8db6efaa905f4fb70f16352c02eb149217815c4d06c94`,
 `SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit con un segundo build
-independiente en `out/kavrion-live-final32/` con el mismo SHA-256. El live arranca
+independiente en `out/kavrion-live-final58/` con el mismo SHA-256. El live arranca
 con el kernel Kavrion real (ISO9660 + SquashFS + loop + overlay, UEFI
 systemd-boot, sin kernel Arch ni `quiet`), muestra el branding X + Kavrion y
 está validado en libvirt fases `live`, `auto` (core) e `installed` mediante
 `repos/kernel-tests/qemu/libvirt-live-smoke.py`; el ciclo completo `--phase all`
-tardó ~8 min 52 s en la VM de 14 GiB/4 vCPU, frente a ~23 min 55 s de la
+tardó ~13 min 53 s en la VM de 14 GiB/4 vCPU, frente a ~23 min 55 s de la
 referencia anterior, tras amortiguar la extracción regular de `xpm` con
 `BufWriter` de 1 MiB, subir `parallel_downloads` a 32 en el instalador y
 sustituir la lista libre lineal del heap del kernel (`free-list-alloc`) por bins
 por tamaño con enlaces dobles O(1).
-Validación local: workspace 2816 tests (1 ignorado), `mkxiso` 786/786,
+Validación local: workspace 2825 tests (1 ignorado), `mkxiso` 786/786,
 `kernel-packaging` 252 checks, `xpm` 564, `xpkg` 335, `xpm-aur` 83, `cargo fmt
---check` y clippy host + UEFI sin avisos. El detalle, las limitaciones y los
-pendientes obligatorios del propietario están en
+--check` y clippy host + UEFI sin avisos. El ciclo interactivo full/Hyprland con
+`final57` instaló 623 paquetes oficiales, 6 bases AUR (incluidos
+`quickshell-git` y `swayosd-git` con Ninja/`ppoll`) y `xfetch`/`xtop`; el
+wrapper de 3 h agotó el tiempo en el último paso de `x setup --user` y la
+finalización (`x setup --user`, `x kernel sync`, sellos `.updated`) se completó
+manualmente sobre el disco. El sistema instalado arranca con KBI/systemd-boot y
+SDDM activo, pero el login gráfico Hyprland queda pendiente: el bus de usuario
+`dbus-broker-launch --scope user` falla con `launcher_add_listener ... Invalid
+argument` y el greeter termina con `HELPER_SESSION_ERROR`. El detalle, las
+limitaciones y los pendientes obligatorios del propietario están en
 [`estado-y-roadmap.md`](estado-y-roadmap.md). Sin CI remoto: la validación es
 local.
 
