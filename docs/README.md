@@ -4,7 +4,7 @@ Portal de documentación del workspace de build del kernel de X (Kavrion).
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-21): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+Estado de referencia (2026-12-22): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
 con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` en ~28 s
 de pared (~25 s de usuarios; la caché de directorios ext4 redujo el arranque
@@ -14,7 +14,10 @@ anterior de ~41 s). La marca visible es X + Kavrion: `os-release` con
 `Kavrion version 0.1.0-kavrion (Kavrion) #1 Kavrion 0.1.0` y mantiene
 `uname -s` `Linux` por ABI. Red validada (netlink `ROUTE`/`NETLINK_GENERIC`,
 `lo`/`eth0` en sysfs/uevent con `IFINDEX`, NetworkManager habilitado por
-defecto y DHCP del kernel `10.0.2.15/24`).
+defecto y DHCP del kernel `10.0.2.15/24`). El live completo arranca con el
+kernel Kavrion real (KBI UEFI, initramfs live, ISO9660 + SquashFS + loop +
+overlay, systemd-boot UEFI, sin kernel Arch ni `quiet`) y `Startup finished`
+quedó en ~2,3-3,6 s en la última validación libvirt.
 
 El configurador de `xinstall` adapta las opciones de equislinux (disco
 excluyendo el medio live, wipe/dualboot con comprobación de espacio, ESP
@@ -26,17 +29,22 @@ cancela/aborta de forma segura ante cancel/EOF, registra en
 autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
 oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
 `repos/kernel-packaging/iso` es legado. La ISO final vigente es
-`out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso` (SHA-256
-`9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+`out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso` (873.875.456 bytes,
+SHA-256
+`7129e16a0f50289fda91493f78b4eb6b5cf2033581aa6d5d6def20df2165e86e`,
 `SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit con un segundo build
-(`out/kavrion-live-final4/`). El live arranca con el kernel Kavrion real
-(ISO9660 + SquashFS + loop + overlay, UEFI systemd-boot, sin kernel Arch ni
-`quiet`), muestra el branding X + Kavrion y está validado en libvirt
-fases `live`, `auto` (core) e `installed` mediante
-`repos/kernel-tests/qemu/libvirt-live-smoke.py`. Queda pendiente repetir el E2E
-interactivo full+Hyprland con el nuevo live, además de hardware físico y
-release firmado. Validación local: workspace 2814 tests, `mkxiso` 786/786,
-`kernel-packaging` 252 checks, `xpm` 563, `xpkg` 335, `xpm-aur` 83, `cargo fmt
+independiente en `out/kavrion-live-final32/` con el mismo SHA-256. El live arranca
+con el kernel Kavrion real (ISO9660 + SquashFS + loop + overlay, UEFI
+systemd-boot, sin kernel Arch ni `quiet`), muestra el branding X + Kavrion y
+está validado en libvirt fases `live`, `auto` (core) e `installed` mediante
+`repos/kernel-tests/qemu/libvirt-live-smoke.py`; el ciclo completo `--phase all`
+tardó ~8 min 52 s en la VM de 14 GiB/4 vCPU, frente a ~23 min 55 s de la
+referencia anterior, tras amortiguar la extracción regular de `xpm` con
+`BufWriter` de 1 MiB, subir `parallel_downloads` a 32 en el instalador y
+sustituir la lista libre lineal del heap del kernel (`free-list-alloc`) por bins
+por tamaño con enlaces dobles O(1).
+Validación local: workspace 2816 tests (1 ignorado), `mkxiso` 786/786,
+`kernel-packaging` 252 checks, `xpm` 564, `xpkg` 335, `xpm-aur` 83, `cargo fmt
 --check` y clippy host + UEFI sin avisos. El detalle, las limitaciones y los
 pendientes obligatorios del propietario están en
 [`estado-y-roadmap.md`](estado-y-roadmap.md). Sin CI remoto: la validación es
