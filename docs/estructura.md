@@ -88,7 +88,7 @@ kernel/
 | `target/` | Artefactos de Cargo y logs de smokes. | No |
 | `esp/` | ESP de trabajo con `BOOTX64.EFI` e `initramfs.cpio`. | No |
 | `dist/` | Tarball de fuentes, `SHA256SUMS` y `README` del release. | No |
-| `out/` | Salida generada de ISO (por ejemplo `out/kavrion-live-final3/` con `scripts/build-iso-online.sh`). | No |
+| `out/` | Salida generada de ISO (por ejemplo `out/kavrion-live-final31/` con `scripts/build-iso-online.sh`). | No |
 | `cache/` | Laboratorio F6: bootstrap Arch, imágenes ext4, imágenes qcow2 de la VM, shim, fixtures de userland, logs (incluido `cache/live-test/`), logs de la matriz de release en `cache/logs/` y caché de xpm. | No |
 | `LICENSE`, `LICENSE-GPL-3.0`, `COMMERCIAL.md`, `NOTICE` | Licencia doble, texto GPL, términos comerciales y atribución. | Sí |
 | `.gitignore` | Reglas de exclusión de repos clonados, artefactos y secretos. | Sí |

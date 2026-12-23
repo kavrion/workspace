@@ -33,10 +33,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-21 (detalle más abajo):
-`cargo test --workspace --offline -- --test-threads=1` (2814 tests), `cargo
-fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging` (252
-checks), `mkxiso` (786/786), `xpm` (563), `xpkg` (335), `xpm-aur` (83) y
+La referencia vigente es la validación local del 2026-12-22 (detalle más abajo):
+`cargo test --workspace --offline -- --test-threads=1` (2816 tests, 1 ignorado),
+`cargo fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging`
+(252 checks), `mkxiso` (786/786), `xpm` (564), `xpkg` (335), `xpm-aur` (83) y
 validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py`.
 La validación histórica del 2026-12-20 con kernel Arch de compatibilidad quedó
 registrada más abajo. El número exacto de tests del workspace lo
@@ -221,10 +221,10 @@ Validación libvirt real (fases encadenables; `auto` incluye también la fase
 
 ```bash
 python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso \
   --phase live --keep --workdir /tmp/kav-live
 python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso \
   --phase auto --keep --workdir /tmp/kav-auto --timeout-install 1650
 ```
 
@@ -258,51 +258,75 @@ Validación local histórica (2026-12-17):
   `cache/live-test/final3-serial.log`.
 
 
-## Validación local de referencia (2026-12-21, live Kavrion real)
+## Validación local de referencia (2026-12-22, live Kavrion real y rendimiento)
 
-- **ISO final vigente:** `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso`
-  (873.371.648 bytes, SHA-256
-  `9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+- **ISO final vigente:** `out/kavrion-live-final31/kavrion-2026.12.20-x86_64.iso`
+  (873.875.456 bytes, SHA-256
+  `7129e16a0f50289fda91493f78b4eb6b5cf2033581aa6d5d6def20df2165e86e`,
   `SOURCE_DATE_EPOCH=1797724800`). El segundo build independiente
-  `out/kavrion-live-final4/kavrion-2026.12.20-x86_64.iso` tiene el mismo
+  `out/kavrion-live-final32/kavrion-2026.12.20-x86_64.iso` tiene el mismo
   SHA-256 (comparado con `cmp`): reproducibilidad bit a bit con workdirs
-  limpios (`mkxiso-kavrion-final3` y `mkxiso-kavrion-final4`).
-- **Live Kavrion real en libvirt:** `libvirt-live-smoke.py --phase live` OK
+  limpios (`mkxiso-kavrion-final31` y `mkxiso-kavrion-final32`).
+- **Live Kavrion real en libvirt:** `libvirt-live-smoke.py --phase all` OK
   con dominio q35/OVMF 4m/virtio-gpu/virtio-rng/xHCI/SATA/virtio-net. El
   serial muestra `X (Kavrion): medium /dev/sr0`, `ISO9660 mounted`, `loop
   attached /dev/loop0`, `SquashFS mounted`, `overlay ready` y `Startup
-  finished in 5.090s`; valida `/proc/version` Kavrion, `uname -s=Linux` por
+  finished in 3.628s`; valida `/proc/version` Kavrion, `uname -s=Linux` por
   ABI, `/etc/issue` `X (Kavrion)`, `os-release` X y nodos `/dev/sr0`,
   `/dev/vda`, `/dev/loop0`, `/dev/loop-control`; guarda captura de pantalla.
 - **Autoinstalación `core` y arranque instalado en libvirt:** el mismo ISO
-  pasó `--phase auto` (que incluye `installed`) con `X_AUR_TOOLS=0` en
+  pasó `--phase all` (`live`, `auto` e `installed`) con `X_AUR_TOOLS=0` en
   `cidata` (`x-install.env`): `autoinstall phase OK`, `installed phase OK`,
   `KAVRION_INSTALL_DONE`, `post-install validation passed`, sin
-  `target is busy` ni `warning: target filesystems busy`. Tiempo de pared del
-  ciclo auto+installed ~23 min 55 s en la VM de 14 GiB/4 vCPU (el arranque
-  instalado tras el apagado tardó ~26 s); el log de arranque instalado muestra
+  `target is busy` ni `warning: target filesystems busy`. El ciclo `--phase
+  all` completo tardó 8 min 52 s en la VM de 14 GiB/4 vCPU (la
+  autoinstalación `core` quedó en ~8,5 min frente a ~23 min de la
+  referencia anterior; el arranque instalado tras el apagado tardó ~26 s). El
+  log de arranque instalado muestra
   `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
-  login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X.
+  login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X. Evidencia:
+  `.local/tmp/final31-live/` (`live-serial.log`, `live-screen.ppm`) y
+  `.local/tmp/final31-auto3/` (`autoinstall-serial.log`,
+  `installed-serial.log`).
 - **Correcciones necesarias para cerrar el ciclo:** `mkfs.ext4` con
   `-E revision=1` y features explícitas sin `metadata_csum` (evita grupos
   sin inicializar y ENOSPC); `bind_pseudo` después de instalar
   `filesystem`/`bash`; descarga con `BufWriter` y extracción secuencial
-  (`XPM_EXTRACT_WORKERS=1`) para no fragmentar extents; inserción de
-  directorios ext4-ro desde el final y caché de ausencias; volcado de
-  barreras diferidas al soltar el último inodo del montaje; lectura/escritura
-  de ACL POSIX (`system.posix_acl_access/default` con nombre vacío en ext4);
+  (`XPM_EXTRACT_WORKERS=1`) para no fragmentar extents, ampliada a extracción
+  regular con `BufWriter` de 1 MiB y `parallel_downloads = 32` en el
+  instalador (acelera la extracción de paquetes grandes ~3-4x y reduce el
+  tiempo de instalación core); heap del kernel (`free-list-alloc`) con bins
+  exactos/logarítmicos y listas dobles por tamaño para eliminar el coste
+  lineal de `alloc`/`dealloc` que estancaba la extracción del perfil full;
+  `libvirt-live-smoke.py` drena la salida serie tras el apagado antes de
+  declarar ausente `KAVRION_INSTALL_DONE`; inserción de directorios ext4-ro desde el
+  final y caché de ausencias; volcado de barreras diferidas al soltar el
+  último inodo del montaje; lectura/escritura de ACL POSIX
+  (`system.posix_acl_access/default` con nombre vacío en ext4);
   `readlinkat(fd, "", ...)` sobre `O_PATH` para tmpfiles; liberación de locks
   OFD al cerrar el descriptor (sysusers/useradd); aceptación modelada de
   `unshare(CLONE_NEWPID)` para `arch-chroot`.
 - **Pruebas de host en verde:** `cargo test --workspace --offline --
-  --test-threads=1` = 2814 tests (1 ignorado), `cargo fmt --check`, clippy
+  --test-threads=1` = 2816 tests (1 ignorado), `cargo fmt --check`, clippy
   host + UEFI con `-D warnings`, `kernel-packaging/tests/run.sh` = 252 checks
-  `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 563, `xpkg` 335,
-  `xpm-aur` 83. Evidencia en `.local/tmp/final3-validation/` (logs de
-  validación, builds y tests; no versionada).
-- **Pendiente:** repetir el E2E interactivo full+Hyprland con este live
-  Kavrion, release firmado con claves del propietario y validación en hardware
-  físico (Secure Boot/TPM reales).
+  `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 564, `xpkg` 335,
+  `xpm-aur` 83. Evidencia en `.local/tmp/` (logs de validación, builds y
+  tests; no versionada).
+- **Pendiente:** release firmado con claves del propietario y validación en
+  hardware físico (Secure Boot/TPM reales); el E2E interactivo
+  full+Hyprland con este live Kavrion se mantiene en el estado de entrega
+  documentado en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+
+## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
+
+- **ISO:** `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso`
+  (873.371.648 bytes, SHA-256
+  `9eb1eb00956505fcccbad4f5763465ea75d92221cc8c7449c1df35bc231f0137`,
+  `SOURCE_DATE_EPOCH=1797724800`), reproducible con `out/kavrion-live-final4/`.
+- **Validación:** libvirt fases `live`, `auto` (core) e `installed` con
+  `X_AUR_TOOLS=0`; autoinstalación core ~23 min 55 s, `KAVRION_INSTALL_DONE`,
+  `post-install validation passed`, login `x`/`kavrion`, `/proc/version`
+  Kavrion y `os-release` X. Evidencia en `.local/tmp/final3-validation/`.
 
 ## Validación local histórica (2026-12-20, kernel Arch de compatibilidad)
 
@@ -310,7 +334,7 @@ Validación local histórica (2026-12-17):
   (1.245.003.776 bytes, SHA-256
   `82243b58d2250a49b7fc25ee6b1905a849e3af086358465d6a7964bdd640b8a0`,
   `SOURCE_DATE_EPOCH=1797724800`). Dos builds con workdirs limpios
-  (`mkxiso-online-final21` y `mkxiso-online-final22`) produjeron el mismo hash
+  (`mkxiso-online-final21` y `mkxiso-online-final31`) produjeron el mismo hash
   bit a bit.
 - **Branding X + Kavrion:** en el log de arranque del sistema instalado no
   aparecen `Linux`, `Arch`, `X Linux` ni `Kavrion Linux`; login y `/etc/issue`
@@ -420,5 +444,5 @@ Validación local histórica (2026-12-17):
   `gpgconf --kill all` para los keyrings del target. El `umount -Rl` queda solo
   como último recurso.
 - Estado validado: ver la sección de validación local de referencia
-  (2026-12-20), [`estado-y-roadmap.md`](estado-y-roadmap.md) y la matriz local
+  (2026-12-22), [`estado-y-roadmap.md`](estado-y-roadmap.md) y la matriz local
   `scripts/ci-release-matrix.sh`.
