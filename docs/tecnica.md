@@ -65,18 +65,20 @@ Librerías en incubación:
 ## Validación
 
 No hay CI remota: la referencia es la validación local del 2026-12-23 (`cargo
-test --workspace --offline -- --test-threads=1` 2825 tests, `cargo fmt
+test --workspace --offline -- --test-threads=1` 2829 tests, `cargo fmt
 --check`, clippy host + UEFI sin avisos, `kernel-packaging` 252 checks,
 `mkxiso/tests/test.sh` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83, y
 validación libvirt real fases `live`, `auto` e `installed` con
 `repos/kernel-tests/qemu/libvirt-live-smoke.py`). La ISO final vigente
-`out/kavrion-live-final57/kavrion-2026.12.20-x86_64.iso` (SHA-256
-`b45af54df3224c6f91a8db6efaa905f4fb70f16352c02eb149217815c4d06c94`) está
-duplicada byte a byte en `out/kavrion-live-final58/`. El ciclo interactivo
-full/Hyprland completó paquetes/AUR y el disco instalado arranca, pero el login
-gráfico Hyprland vía SDDM queda pendiente por el fallo del bus de usuario
-`dbus-broker` (`launcher_add_listener ... Invalid argument`). El estado y los
-pendientes vigentes están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
+`out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`) está
+duplicada byte a byte en `out/kavrion-live-final66/`. El ciclo interactivo
+full/Hyprland completó paquetes/AUR y el login gráfico Hyprland vía SDDM
+funciona con contraseña y con autologin (Hyprland 0.57.2 + Quickshell), tras
+corregir el bus de usuario `dbus-broker` (SCM_RIGHTS compartido, FIONREAD de
+inotify, notificación en listen, registro actualizado en rename de sockets Unix
+y configuración SDDM sin layer-shell). El estado y los pendientes vigentes
+están en [`estado-y-roadmap.md`](estado-y-roadmap.md).
 
 ## Regla de mantenimiento
 
