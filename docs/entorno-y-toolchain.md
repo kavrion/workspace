@@ -109,7 +109,7 @@ aceptan `OVMF_CODE` y `OVMF_VARS`.
 Las compilaciones y el laboratorio escriben fuera del control de versiones:
 `target/` (artefactos y logs), `esp/` (imagen UEFI e initramfs), `dist/` (tarball
 de fuentes y sumas), `out/` (ISO online generada, por defecto
-`out/kavrion-live-final57/`) y `cache/` (bootstrap Arch, imágenes ext4, imágenes qcow2
+`out/kavrion-live-final65/`) y `cache/` (bootstrap Arch, imágenes ext4, imágenes qcow2
 de la VM, shim, fixtures de userland, logs del laboratorio F6 y de
 `cache/live-test/`, logs de la matriz de release y caché de xpm). La
 responsabilidad y la política de versionado de cada ruta están en
