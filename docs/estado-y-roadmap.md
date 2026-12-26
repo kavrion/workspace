@@ -1,6 +1,6 @@
 # Estado y roadmap
 
-Última revisión: 2026-12-22. Este documento resume el estado del kernel y del
+Última revisión: 2026-12-25. Este documento resume el estado del kernel y del
 workspace. El detalle por subsistema vive en la documentación técnica de cada
 repo, indexada en [`tecnica.md`](tecnica.md).
 
@@ -14,11 +14,38 @@ repo, indexada en [`tecnica.md`](tecnica.md).
 | Arranque instalado | Initramfs oficial, KBI y `systemd-boot` (`timeout 0`) validados en QEMU/OVMF; la imagen full instalada con `final65` arranca, muestra `Kavrion version 0.1.0-kavrion`, login serie y SDDM activo; el ciclo `core` `--phase all` pasa `live`/`auto`/`installed`. El login gráfico Hyprland vía SDDM funciona con contraseña (teclado VNC): inicia Hyprland 0.57.2 y Quickshell (`hyprctl version` responde); `power-profiles-daemon.service` es la única unidad fallida. La causa raíz del fallo previo de `dbus-broker` de usuario era `SCM_RIGHTS` con slots ocultos sujetos a `RLIMIT_NOFILE`; ahora comparte referencias `FdObject`, y se corrigieron `FIONREAD` de inotify y `bind`/`listen`/`rename` de sockets Unix. `/proc/<pid>/status` publica `SigPnd`/`ShdPnd`/`SigBlk`/`SigIgn`/`SigCgt` reales; identidad X + Kavrion (`os-release` con `NAME/PRETTY_NAME="X"`, `ID=x`, `ID_LIKE=arch`, hostname `x`, `/etc/issue` `X (Kavrion)`; `/proc/version` Kavrion con sysname `Linux` por ABI). |
 | Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `tools/build-packages.sh` genera 11 `.xp` y repo local `kavrion.db` firmado con GPG (`sig_level=required`, keyring y scriptlets acotados). Herramientas en repos `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`; `xpm-aur` gestiona AUR sobre `xpm` con procedencia y resolución de dependencias. |
 | Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto, perfiles de escritorio Hyprland/KDE/Sway/Niri/GNOME con listas oficiales y `.aur` (instaladas con `xpm-aur`), autoinstalación por `cidata`, cancelación/EOF segura y log interactivo en `/tmp/kavrion-install.log`, validación post-instalación (`installer/validate.sh`); SDDM Wayland/XKB/wallpaper y staging/rollback de KBI. |
-| ISO | **ISO online de X con live Kavrion real** en `out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso` (870.498.304 bytes, SHA-256 `616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`, `SOURCE_DATE_EPOCH=1797724800`): segundo build independiente en `out/kavrion-live-final66/` con el mismo SHA-256 bit a bit. El live arranca con kernel Kavrion propio mediante ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, sin `linux`/`mkinitcpio-archiso` ni `quiet`; perfiles `profile/` (core) y `profile-full/` (Hyprland), `kavrion_overlay="online"` sin `.xp` ni repo local. Generador `mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (786 tests rootless); `mkarchiso` queda como legado. Validación libvirt real: `--phase all` (`live`, `auto` core con `X_AUR_TOOLS=0` e `installed`) verde con `repos/kernel-tests/qemu/libvirt-live-smoke.py`; branding X + Kavrion y `/proc/version` Kavrion en live e instalado. El ciclo `--phase all` tardó 13 min 25 s y la autoinstalación core ~12 min 20 s (mejora desde ~24 min) tras amortiguar la extracción regular de `xpm` con `BufWriter` de 1 MiB y subir `parallel_downloads` a 32 en el instalador. |
+| ISO | **ISO online de X con live Kavrion real** en `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes, SHA-256 `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`, `SOURCE_DATE_EPOCH=1797724800`): segundo build independiente en `out/kavrion-live-final70/` con el mismo SHA-256 bit a bit; sistema **systemd 263-1** y correcciones del 2026-12-24/25 (PS/2/VGA, SMP >8 vCPU, O_NONBLOCK de consola, branding systemd y consola GOP monocroma a pantalla completa sin franjas, con ANSI/cursor/UTF-8). El live arranca con kernel Kavrion propio mediante ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, sin `linux`/`mkinitcpio-archiso` ni `quiet`; perfiles `profile/` (core) y `profile-full/` (Hyprland), `kavrion_overlay="online"` sin `.xp` ni repo local. Generador `mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (786 tests rootless); `mkarchiso` queda como legado. Validación libvirt real: `--phase all` (`live`, `auto` core con `X_AUR_TOOLS=0` e `installed`) verde con `repos/kernel-tests/qemu/libvirt-live-smoke.py`; branding X + Kavrion y `/proc/version` Kavrion en live e instalado. El ciclo `--phase all` tardó 13 min 25 s y la autoinstalación core ~12 min 20 s (mejora desde ~24 min) tras amortiguar la extracción regular de `xpm` con `BufWriter` de 1 MiB y subir `parallel_downloads` a 32 en el instalador. |
 | Filesystems y datos | ext4 persiste uid/gid/mode/times/nlink, xattrs/ACL/`security.capability`, `mknod`, `fsync`/`sync` reales y `statfs`; driver vfat lectura/escritura (ESP); `devfs` con nodos de bloque escribibles; virtio-blk con flush; `kernel-drivers` aporta ECAM/PCIe, AHCI, xHCI/HID, firmware, r8169, HDA y energía con tests de host; AHCI y PS/2 están cableados en el arranque y el resto queda documentado para integración. |
 | Seguridad y límites | Autorización UID/CAP en señales, reboot, chroot, setpriority y capget remoto; `noexec`/`nodev`/`nosymfollow`, `openat2` con `RESOLVE_*`, `O_NOFOLLOW`, seccomp letal, CSPRNG ChaCha20 con RDRAND/RDSEED; `EFER.NXE`, `CR0.WP`, SMEP/SMAP; COW fork, 2048 procesos, 4096 fds, rutas 4 KiB, argv/envp grandes y tmpfs sin techo de 64 MiB. |
-| Tests de host | Workspace en verde: 2829 tests (1 ignorado), `cargo fmt --check`, clippy host + UEFI limpios; `kernel-packaging/tests/run.sh` OK (252 checks `ok -`), `mkxiso/tests/test.sh` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83; validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
+| Tests de host | Workspace en verde (2026-12-25): 2833 tests (1 ignorado), `cargo fmt --check`, clippy host + UEFI limpios; `kernel-packaging/tests/run.sh` OK (252 checks `ok -`), `mkxiso/tests/test.sh` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83; validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local `scripts/ci-release-matrix.sh` pasó en la validación local del 2026-12-20 (16 PASS / 0 FAIL / 7 SKIP: `f6-*`/`mesa`/`wayland` sin rootfs cacheado, `dist`/`secureboot`/`tpm` opt-in). |
+
+## Correcciones del 2026-12-24/25
+
+- **Teclado VGA/PS2 del TUI:** `terminal_key` emite CR para Enter/Enter
+  numérico, DEL para Backspace, bytes de control con Ctrl y secuencias xterm
+  para flechas/edición/funciones; la secuencia se encola atómicamente. La
+  disciplina canónica conserva `ICRNL` para shells.
+- **SMP con 10-16 vCPU:** la etapa de 16 bits del trampoline usa DS/ES/SS=CS
+  con offsets de 16 bits (antes usaba una base lineal plana y fallaba por el
+  límite de 64 KiB en páginas >= 0x10000); probado con 12 y 16 vCPU
+  (`ap parked/online = 11/11` y `15/15`).
+- **systemd 263:** el bloqueo tras la consulta de terminal era porque
+  `fd_open` no conservaba `O_NONBLOCK` en el `FileObject` de `/dev/tty1`;
+  ahora un `read` no bloqueante devuelve `EAGAIN` y systemd 263 completa el
+  arranque. El instalador acepta versiones systemd de uno o varios componentes
+  (`263-1-arch` y `262.3-1-arch`) al aplicar el branding `-kavr`.
+- **Consola GOP/TUI:** el framebuffer se limpia a negro al arrancar y la
+  consola ocupa toda la pantalla (no queda el patrón de bandas de colores);
+  `TextGrid` soporta movimiento de cursor, `ESC[J`/`ESC[K`, cursor
+  `?25h/?25l`, OSC/DCS y transliteración UTF-8, y publica `TIOCGWINSZ` real
+  para que el TUI redibuje limpio. `installer.sh` limpia la pantalla antes
+  del configurador y `cargo xtask screenshot` valida consola monocroma.
+- **Validación real (final69):** `libvirt-live-smoke.py` fase `live` verde
+  (captura monocroma sin píxeles de color), fases `auto` core e `installed`
+  verdes, `ps2-tui-smoke.py` recorre el configurador completo por PS/2/VGA
+  con captura monocroma final, y el par reproducible `final69`/`final70`
+  comparte SHA-256. Evidencia en `.local/tmp/final69-all/`.
 
 ## F6, arranque y red
 
@@ -104,12 +131,14 @@ los falsos `POLLNVAL`. Artefactos de la última validación:
   (GOP/simple-framebuffer + llvmpipe).
 - Aviso/taint `old-kernel` de systemd por el número de versión `0.1.0`
   (menor que el umbral 5.14); benigno, la identidad ya es Kavrion.
-- La ISO final vigente `out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso`
-  (SHA-256
-  `616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`,
+- La ISO final vigente `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso`
+  (871.362.560 bytes, SHA-256
+  `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
   `SOURCE_DATE_EPOCH=1797724800`) está construida, es reproducible bit a bit
-  (`out/kavrion-live-final66/` con el mismo SHA-256) y está validada en libvirt
-  real (`--phase all`: `live`, `auto` core e `installed`). La ISO histórica
+  (`out/kavrion-live-final70/` con el mismo SHA-256) y está validada en libvirt
+  real (`--phase all`: `live`, `auto` core e `installed`) con systemd 263-1; el
+  TUI de `xinstall` se recorre completo por teclado PS/2/VGA con
+  `ps2-tui-smoke.py`, y `smp-park-smoke.py` valida 12 y 16 vCPU. La ISO histórica
   `out/kavrion-live-final3/...` (SHA-256 `9eb1eb00...`) y la del ciclo con
   kernel Arch de compatibilidad `out/kavrion-online/...` (SHA-256
   `82243b58...`) quedan como referencias históricas. El E2E interactivo

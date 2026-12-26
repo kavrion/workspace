@@ -64,15 +64,17 @@ Librerías en incubación:
 
 ## Validación
 
-No hay CI remota: la referencia es la validación local del 2026-12-23 (`cargo
-test --workspace --offline -- --test-threads=1` 2829 tests, `cargo fmt
+No hay CI remota: la referencia es la validación local del 2026-12-25 (`cargo
+test --workspace --offline -- --test-threads=1` 2833 tests, `cargo fmt
 --check`, clippy host + UEFI sin avisos, `kernel-packaging` 252 checks,
 `mkxiso/tests/test.sh` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83, y
 validación libvirt real fases `live`, `auto` e `installed` con
 `repos/kernel-tests/qemu/libvirt-live-smoke.py`). La ISO final vigente
-`out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso` (SHA-256
-`616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`) está
-duplicada byte a byte en `out/kavrion-live-final66/`. El ciclo interactivo
+`out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes,
+SHA-256 `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`) está
+duplicada byte a byte en `out/kavrion-live-final70/`; incluye systemd 263-1 y
+las correcciones del 24-dic (teclado PS/2/VGA, SMP >8 vCPU, `O_NONBLOCK` de
+consola y branding systemd). El ciclo interactivo
 full/Hyprland completó paquetes/AUR y el login gráfico Hyprland vía SDDM
 funciona con contraseña y con autologin (Hyprland 0.57.2 + Quickshell), tras
 corregir el bus de usuario `dbus-broker` (SCM_RIGHTS compartido, FIONREAD de
