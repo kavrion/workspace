@@ -33,8 +33,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-22 (detalle más abajo):
-`cargo test --workspace --offline -- --test-threads=1` (2829 tests, 1 ignorado),
+La referencia vigente es la validación local del 2026-12-25 (detalle más abajo):
+`cargo test --workspace --offline -- --test-threads=1` (2833 tests, 1 ignorado),
 `cargo fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging`
 (252 checks), `mkxiso` (786/786), `xpm` (564), `xpkg` (335), `xpm-aur` (83) y
 validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py`.
@@ -83,7 +83,7 @@ cargo xtask screenshot
 |---|---|
 | `image` | Compila el stub, copia `esp/EFI/BOOT/BOOTX64.EFI` e intenta construir el userland si falta `initramfs.cpio`; después lo copia a la ESP. |
 | `run` | Ejecuta `image` y arranca QEMU/OVMF con la consola serie en `stdio`. |
-| `screenshot` | Ejecuta `image`, arranca QEMU, captura la pantalla y verifica las bandas RGB/W. |
+| `screenshot` | Ejecuta `image`, arranca QEMU, captura la pantalla y verifica la consola monocroma con texto. |
 
 `run` y `screenshot` necesitan QEMU y OVMF instalados. Si falta el initramfs,
 `image` avisa y la ESP queda sin `initramfs.cpio`; los smokes que lo necesitan
@@ -258,15 +258,15 @@ Validación local histórica (2026-12-17):
   `cache/live-test/final3-serial.log`.
 
 
-## Validación local de referencia (2026-12-23, live Kavrion real y rendimiento)
+## Validación local de referencia (2026-12-25, systemd 263, consola GOP y TUI)
 
-- **ISO final vigente:** `out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso`
-  (870.498.304 bytes, SHA-256
-  `616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`,
+- **ISO final vigente:** `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso`
+  (871.362.560 bytes, SHA-256
+  `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
   `SOURCE_DATE_EPOCH=1797724800`). El segundo build independiente
-  `out/kavrion-live-final66/kavrion-2026.12.20-x86_64.iso` tiene el mismo
+  `out/kavrion-live-final70/kavrion-2026.12.20-x86_64.iso` tiene el mismo
   SHA-256 (comparado con `cmp`): reproducibilidad bit a bit con workdirs
-  limpios (`mkxiso-kavrion-final65` y `mkxiso-kavrion-final66`).
+  limpios (systemd 263-1, rootfs `dfbd3026...`).
 - **Live Kavrion real en libvirt:** `libvirt-live-smoke.py --phase all` OK
   con dominio q35/OVMF 4m/virtio-gpu/virtio-rng/xHCI/SATA/virtio-net. El
   serial muestra `X (Kavrion): medium /dev/sr0`, `ISO9660 mounted`, `loop
@@ -285,7 +285,7 @@ Validación local histórica (2026-12-17):
   log de arranque instalado muestra
   `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
   login `x`/`kavrion`, `/proc/version` Kavrion y `os-release` X. Evidencia:
-  `.local/tmp/final65-all/` (`live-serial.log`, `live-screen.ppm`,
+  `.local/tmp/final69-all/` (`live-serial.log`, `live-screen.ppm`,
   `autoinstall-serial.log`, `installed-serial.log`).
 - **Correcciones necesarias para cerrar el ciclo:** `mkfs.ext4` con
   `-E revision=1` y features explícitas sin `metadata_csum` (evita grupos
@@ -306,12 +306,12 @@ Validación local histórica (2026-12-17):
   OFD al cerrar el descriptor (sysusers/useradd); aceptación modelada de
   `unshare(CLONE_NEWPID)` para `arch-chroot`.
 - **Pruebas de host en verde:** `cargo test --workspace --offline --
-  --test-threads=1` = 2829 tests (1 ignorado), `cargo fmt --check`, clippy
+  --test-threads=1` = 2833 tests (1 ignorado), `cargo fmt --check`, clippy
   host + UEFI con `-D warnings`, `kernel-packaging/tests/run.sh` = 252 checks
   `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 564, `xpkg` 335,
   `xpm-aur` 83. Evidencia en `.local/tmp/` (logs de validación, builds y
   tests; no versionada).
-- **E2E interactivo full+Hyprland:** con `final65` se instalaron 623 paquetes
+- **E2E interactivo full+Hyprland (histórico con `final65`):** se instalaron 623 paquetes
   oficiales, 6 bases AUR (incluidos `quickshell-git` y `swayosd-git` con
   Ninja/`ppoll`) y `xfetch`/`xtop`; el wrapper de 3 h agotó el tiempo en el
   último paso de `x setup --user` (`== nvim config`). La finalización

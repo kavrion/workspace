@@ -4,7 +4,7 @@ Portal de documentación del workspace de build del kernel de X (Kavrion).
 El [README raíz](../README.md) explica qué es y cómo empezar; estas páginas
 desarrollan el detalle operativo y de mantenimiento.
 
-Estado de referencia (2026-12-22): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
+Estado de referencia (2026-12-25): F0-F6 cerrados en VM (Mesa llvmpipe/Wayland
 genérico, sandbox, TPM2, KMA-M3 y Secure Boot/QEMU incluidos); el kernel arranca
 con el initramfs oficial, KBI y systemd-boot hasta `Multi-User System` en ~28 s
 de pared (~25 s de usuarios; la caché de directorios ext4 redujo el arranque
@@ -29,11 +29,11 @@ cancela/aborta de forma segura ante cancel/EOF, registra en
 autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
 oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
 `repos/kernel-packaging/iso` es legado. La ISO final vigente es
-`out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso` (870.498.304 bytes,
+`out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes,
 SHA-256
-`616997ff3358909a37fbee90251b6f1ecc8ce667f5e96a9510e171d2924cb665`,
+`bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
 `SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit con un segundo build
-independiente en `out/kavrion-live-final66/` con el mismo SHA-256. El live arranca
+independiente en `out/kavrion-live-final70/` con el mismo SHA-256; incluye systemd 263-1 y las correcciones del 2026-12-24/25 (teclado PS/2/VGA, SMP >8 vCPU, O_NONBLOCK de consola para systemd 263, branding systemd sin punto de versión y consola GOP monocroma a pantalla completa con ANSI/cursor/UTF-8, sin franjas de color). El live arranca
 con el kernel Kavrion real (ISO9660 + SquashFS + loop + overlay, UEFI
 systemd-boot, sin kernel Arch ni `quiet`), muestra el branding X + Kavrion y
 está validado en libvirt fases `live`, `auto` (core) e `installed` mediante
@@ -43,9 +43,9 @@ referencia anterior, tras amortiguar la extracción regular de `xpm` con
 `BufWriter` de 1 MiB, subir `parallel_downloads` a 32 en el instalador y
 sustituir la lista libre lineal del heap del kernel (`free-list-alloc`) por bins
 por tamaño con enlaces dobles O(1).
-Validación local: workspace 2829 tests (1 ignorado), `mkxiso` 786/786,
+Validación local (2026-12-25): workspace 2833 tests (1 ignorado), `mkxiso` 786/786,
 `kernel-packaging` 252 checks, `xpm` 564, `xpkg` 335, `xpm-aur` 83, `cargo fmt
---check` y clippy host + UEFI sin avisos. El ciclo interactivo full/Hyprland con
+--check` y clippy host + UEFI sin avisos. La validación interactiva full/Hyprland histórica con
 `final65` instaló 623 paquetes oficiales, 6 bases AUR (incluidos
 `quickshell-git` y `swayosd-git` con Ninja/`ppoll`) y `xfetch`/`xtop`; el
 wrapper de 3 h agotó el tiempo en el último paso de `x setup --user` y la
