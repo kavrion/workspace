@@ -65,11 +65,13 @@ para disparo manual (`workflow_dispatch`) y no son dependencia del proyecto. El
 detalle de pasos, fixtures y variables de la validación local está en
 [`../repos/tests/ci/README.md`](../repos/tests/ci/README.md).
 
-Validación local de referencia (2026-12-29): workspace 2891 tests (1 ignorado),
-`repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`); `mkxiso/tests/test.sh`
-no se re-ejecutó tras la última oleada (última ejecución: 785 passed, 1 failed
-por caso 629 preexistente, 0 skipped); no se ejecutaron smokes
-QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`. El detalle está en
-[`../docs/build-y-pruebas.md`](../docs/build-y-pruebas.md).
+Validación local de referencia (2026-12-29, extracción de semántica Linux
+residual y KNA-1 ampliada): workspace **3006 tests** (0 failed, 1 ignored);
+`repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+`cargo xtask uefi --release --offline` y UEFI native-only `--features uefi` OK;
+`mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada (última
+ejecución: 785 passed, 1 failed por caso 629 preexistente, 0 skipped); no se
+ejecutaron smokes QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`.
+El detalle está en [`../docs/build-y-pruebas.md`](../docs/build-y-pruebas.md).
 
 Volver al [README del workspace](../README.md).

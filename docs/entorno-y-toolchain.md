@@ -123,9 +123,9 @@ El crate `kernel` compone `kernel-services` y la personalidad nativa KNA-1
 personalidad Linux y su dispatcher (`repos/abi-linux/src/dispatch`). El perfil
 Arch-compat (UEFI/ISO/empaquetado) se construye con `--features uefi,abi-linux`
 (lo hace `cargo xtask uefi`); el build nativo por defecto no compila ni enlaza
-`abi-linux`. `repos/user` (`kernel-user`) declara `abi-linux` con
-`default-features = false`, de modo que solo usa su contrato y no enlaza
-servicios del kernel.
+`abi-linux`. `repos/user` (`kernel-user`) es userland nativo KNA-1 sobre
+`kavrion-abi` (sin `abi-linux` ni `kernel-services`); su antiguo runtime Linux
+está en `abi_linux::user_runtime` (feature `user-runtime`).
 
 ## Red
 

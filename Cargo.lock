@@ -76,6 +76,7 @@ name = "kernel-drivers"
 version = "0.1.0"
 dependencies = [
  "kernel-core",
+ "kernel-gfx",
 ]
 
 [[package]]
@@ -128,7 +129,7 @@ dependencies = [
 name = "kernel-user"
 version = "0.1.0"
 dependencies = [
- "abi-linux",
+ "kavrion-abi",
 ]
 
 [[package]]

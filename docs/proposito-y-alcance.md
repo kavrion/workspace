@@ -48,21 +48,21 @@ crate participa en el workspace raíz.
 | Repo | Package | Responsabilidad | Miembro Cargo |
 |---|---|---|---|
 | `repos/kernel` | `kernel` | Composition root delgado: secuencia de arranque (`init.rs`), registro/enrutado de personalidades ABI (`abi.rs`), init nativo KNA-1 (`native.rs`), `panic.rs` y stub UEFI; reexporta los módulos de `kernel-services`. | Sí |
-| `repos/abi` | `kavrion-abi` | Contrato neutral KNA-1: errores `KvError`, tipos/constantes neutrales compartidos (`Timespec`, `Timeval`, `Rlimit`, `Termios`, `WinSize`, `Itimerval`, `Itimerspec`, escalares, `CLOCK_*`, `seek`, `PeerCredentials`), flags, handles, capacidades, montaje, identidad, syscalls y memoria/IPC neutrales; sin `errno` Linux; 22 tests. `UtsName`, `SockaddrIn`, `SigEvent` y `SignalfdSiginfo` ya no viven aquí sino en `repos/abi-linux/src/structs.rs`. | Sí |
-| `repos/abi-linux` | `abi-linux` | Personalidad Linux x86_64 opcional (no default): contrato Linux (`errno`, números de syscall, structs `repr(C)` incluidos `UtsName`/`SockaddrIn`/`SigEvent`/`SignalfdSiginfo`, flags, capabilities `CAP_*`, señales, sockets, `statfs`, cuotas), `convert`, `LinuxPersonality`, motor seccomp (`src/seccomp/`), codec de frame de señal (`signal_frame.rs`) y dispatcher Linux (`dispatch/`, 62 archivos) tras la feature `kernel-adapter` (default del crate; `kernel-user` usa `default-features = false`). `dispatch::install_kernel_hooks()` registra los hooks ABI neutrales. Incluye manifiesto `abi-linux.toml` y `PKGBUILD` de `kavrion-abi-linux`. 404 tests (49 standalone). | Sí |
-| `repos/abi-native` | `abi-native` | Personalidad nativa KNA-1 por defecto: `NativePersonality` y descriptor `AbiDescriptor::NATIVE` (`kna-1`). | Sí |
+| `repos/abi` | `kavrion-abi` | Contrato neutral KNA-1: errores `KvError`, tipos/constantes neutrales (`Timespec`, escalares, `CLOCK_*`, `PeerCredentials`, `FileKind`/`FileMetadata`/`FsDirEntry`), flags, handles (`Handle`/`Rights`/`ObjectKind`/`HandleInfo`), capacidades, montaje, identidad, syscalls, `IpcHub`/colas/timers/VM/FS handles y memoria/IPC neutrales; sin `errno` Linux; 33 tests. `Timeval`, `Itimerval`, `Itimerspec`, `Termios`, `WinSize`, `Rlimit`, `UtsName`, `SockaddrIn`, `SigEvent` y `SignalfdSiginfo` viven en `repos/abi-linux/src/structs.rs`. | Sí |
+| `repos/abi-linux` | `abi-linux` | Personalidad Linux x86_64 opcional (no default): contrato Linux (`errno`, números de syscall, structs `repr(C)` incluidos `Timeval`/`Itimerval`/`Itimerspec`/`Termios`/`WinSize`/`Rlimit`/`UtsName`/`SockaddrIn`/`SigEvent`/`SignalfdSiginfo`, flags, capabilities `CAP_*`, señales, sockets, `statfs`, cuotas), `convert`, `LinuxPersonality`, motor seccomp (`src/seccomp/`), codec de frame de señal (`signal_frame.rs`), `security_uapi/`, `linux_entry.rs`, vistas Linux `linux_views/` (`proc`, `sysfs`, `cgroup2`, `devfs`, `devpts`, `kmsg`, `uapi`), runtime Linux `user_runtime/` (feature `user-runtime`) y dispatcher Linux `dispatch/` (uAPI Linux de red/netlink, DRM/input, proceso/exec, montajes, consola, poll/select, SysV IPC, klog) tras la feature `kernel-adapter` (default del crate). `dispatch::install_kernel_hooks()` y `linux_views::install()` registran hooks y vistas. Incluye manifiesto `abi-linux.toml` (`contract_tests=50`, `adapter_tests=723`) y `PKGBUILD` de `kavrion-abi-linux`. 773 tests (50 contrato + 723 adaptador; 50 standalone). | Sí |
+| `repos/abi-native` | `abi-native` | Personalidad nativa KNA-1 por defecto: `NativePersonality` y descriptor `AbiDescriptor::NATIVE` (`kna-1`); 3 tests. | Sí |
 | `repos/boot` | `kernel-boot` | `BootInfo` y contrato de arranque UEFI. | Sí |
-| `repos/core` | `kernel-core` | TCB: arquitectura, MMU/paging, IRQ, sincronización, CPU, FPU y DMA; 225 tests + 5 de arquitectura. | Sí |
-| `repos/drivers` | `kernel-drivers` | PCIe, primitivas virtio, NVMe, xHCI y ACPI. | Sí |
-| `repos/fs` | `kernel-fs` | VFS y filesystems: tmpfs, procfs, devtmpfs, ext4, 9p, overlay y particiones. | Sí |
-| `repos/gfx` | `kernel-gfx` | Framebuffer, DRM/KMS, input y compositor. | Sí |
+| `repos/core` | `kernel-core` | TCB: arquitectura, MMU/paging, IRQ, sincronización, CPU, FPU, DMA, política W^X configurable y entrada syscall configurable; 230 tests + 5 de arquitectura. | Sí |
+| `repos/drivers` | `kernel-drivers` | PCIe, primitivas virtio, NVMe, xHCI, ACPI y drivers de hardware; tablas HID→neutral y `FirmwarePaths` neutral; 404 tests. | Sí |
+| `repos/fs` | `kernel-fs` | VFS y filesystems neutrales: tmpfs, contenedores/hooks de vistas (procfs/sysfs/devfs/devpts/cgroup2), ext4, 9p, overlay, ISO9660, SquashFS y particiones; 280 tests. | Sí |
+| `repos/gfx` | `kernel-gfx` | Framebuffer, modelos neutrales DRM/KMS e input, compositor y texto; 59 unit + 28 integración. | Sí |
 | `repos/libs` | `kernel-libs` | Librerías puras: cpio, ELF, PE, KMA, texto y terminal. | Sí |
-| `repos/net` | `kernel-net` | Sockets, netlink `ROUTE`/`GENERIC`, ARP/IPv4/ICMP, UDP y TCP. | Sí |
+| `repos/net` | `kernel-net` | Pila neutral (`network`), sockets, netlink, ARP/IPv4/ICMP, UDP y TCP; tablas rtnetlink privadas en `netlink/route.rs`; 166 tests. | Sí |
 | `repos/packaging` | packaging | Empaquetado `kavrion-kernel`, política, initramfs oficial, KBI, instalador `xinstall` y perfil `iso/` legado; los perfiles ISO oficiales viven en `mkxiso` (`profile/` online, `profile-full/` Hyprland). | No, sin manifiesto |
-| `repos/services` | `kernel-services` | Servicios neutrales del kernel: procesos, fd, VFS, consola, red, DRM, input, almacenamiento, drivers integrados, `user_mem`, `console_io`, `timer`, `poll_support`, `select`, `sysvipc`, `init`, hooks ABI neutrales (`process::result`, `process::policy`, `signals`, `waitid`/`wait4`, signalfd/inotify, `CURRENT_ABI`) y feature `test-support`; sin dependencia de capas ABI; 779 tests. | Sí |
-| `repos/tests` | tests | Smokes e2e QEMU/OVMF, fixtures y laboratorio. | No, sin manifiesto |
-| `repos/tools` | `kernel-tools` | `xtask`: build, UEFI (compat con `--features uefi,abi-linux`), imagen, QEMU, screenshot, dist y `kma-sign`. | Sí |
-| `repos/user` | `kernel-user` | Runtime de usuario, init y shell; consume `abi-linux` con `default-features = false` (solo contrato, sin servicios del kernel). | Sí |
+| `repos/services` | `kernel-services` | Servicios neutrales del kernel: procesos, fd, VFS, consola, red, DRM, input, almacenamiento, drivers integrados, `user_mem`, `console_io`, `timer`, `poll_support`, `select`, `sysvipc`, `init`, APIs neutrales (`kernel_net::network`, `SocketOption*`, `AuxData`/`SocketRights`, `TerminalConfig`, `Readiness`/`Interest`/`EpollOp`, `Resource`/`ResourceLimit`, `SignalOrigin`, hooks `InputDeviceOps`/`InputEventCodec`/`DrmIoctlHook`/`DrmEventCodec`/`ImageFormat`/`AuxvProfile`/`ExecPolicyHook`) y feature `test-support`; sin dependencia de capas ABI; 705 tests. | Sí |
+| `repos/tests` | tests | Smokes e2e QEMU/OVMF, fixtures y laboratorio; `userland/compositor.rs` pendiente de actualizar a DRM neutral. | No, sin manifiesto |
+| `repos/tools` | `kernel-tools` | `xtask`: build, UEFI (compat con `--features uefi,abi-linux`), imagen, QEMU, screenshot, dist y `kma-sign`; 6 tests. | Sí |
+| `repos/user` | `kernel-user` | Userland nativo KNA-1 mínimo (`kavrion-abi` only): runtime de syscalls neutrales, `init`, shell y esqueleto de compositor; 22 tests. El runtime Linux vive en `abi_linux::user_runtime`. | Sí |
 
 El workspace Cargo añade además `repos/libs/kma`, `libs/ext4-ro` y
 `libs/free-list-alloc`. `repos/packaging` y `repos/tests` no
@@ -122,13 +122,14 @@ neutral para que el `vendor/` del workspace no sustituya crates.io.
   depende solo de `kavrion-abi`; `abi-linux` depende de `kavrion-abi` y, con la
   feature `kernel-adapter` (default del crate), opcionalmente de `kernel-core`
   y `kernel-services`; `kernel-core`, `kernel-fs`, `kernel-net` y
-  `kernel-services` dependen de `kavrion-abi`; `kernel-drivers` depende solo de
-  `kernel-core`; `kernel-services` compone `kernel-boot`, `kernel-core`,
-  `kernel-fs`, `kernel-net`, `kernel-drivers`, `kernel-gfx` y `kernel-libs`;
-  `kernel-user` depende de `abi-linux` con `default-features = false` (solo
-  contrato, sin `kernel-services`); y `kernel` compone `kavrion-abi`,
-  `abi-native` siempre, `kernel-services` y `abi-linux` solo con la feature
-  opcional `abi-linux` (default native-only; el perfil Arch-compat la activa).
+  `kernel-services` dependen de `kavrion-abi`; `kernel-drivers` depende de
+  `kernel-core` y `kernel-gfx::input`; `kernel-services` compone `kernel-boot`,
+  `kernel-core`, `kernel-fs`, `kernel-net`, `kernel-drivers`, `kernel-gfx` y
+  `kernel-libs`; `kernel-user` depende solo de `kavrion-abi` (userland nativo
+  KNA-1; el runtime Linux está en `abi_linux::user_runtime`); y `kernel`
+  compone `kavrion-abi`, `abi-native` siempre, `kernel-services` y `abi-linux`
+  solo con la feature opcional `abi-linux` (default native-only; el perfil
+  Arch-compat la activa).
   Ningún servicio depende de `kernel-abi`, `abi-linux` ni `abi-native`.
 - No hay versiones publicadas de los componentes. Un build fuera de este layout
   requiere etiquetas o un registro y un cambio en esas dependencias.

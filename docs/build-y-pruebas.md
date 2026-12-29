@@ -35,25 +35,27 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-29 (limpieza de deuda
-ABI neutral): `cargo test --workspace --offline --no-fail-fast --
---test-threads=1` dio 2891 passed, 0 failed y 1 ignored (reparto:
-`kernel-services` 779, `abi-linux` 404 con `kernel-adapter` y 49 con
-`--no-default-features`, `kavrion-abi` 22, `abi-native` 2, `kernel` 4 por
-defecto y 4 con `--features abi-linux`, `kernel-core` 225 + 5 de arquitectura,
-`kernel-fs` 406, `kernel-net` 221, `kernel-drivers` 397, `kernel-user` 23,
-`kernel-tools` 6). Pasaron `cargo fmt --check`, clippy host (`--workspace
---all-targets --offline -- -D warnings`), clippy bare-metal de `kernel`
-(`x86_64-unknown-none`, default y con `--features abi-linux`), clippy UEFI con
-`--features uefi,abi-linux --bin kernel-uefi` y `repos/packaging/tests/run.sh`
-(`kernel-packaging: ok`). `mkxiso/tests/test.sh` no se re-ejecutó tras la última
-oleada; su última ejecución dio 785 passed, 1 failed (caso 629 preexistente) y 0
-skipped. No se ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `cargo xtask
-uefi` ni `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo. La validación
-histórica del 2026-12-25 (2833 tests, 1 ignorado, `kernel-packaging` 252
-checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83 y libvirt real
-con `repos/tests/qemu/libvirt-live-smoke.py`) y la del 2026-12-20 con kernel
-Arch de compatibilidad quedan registradas más abajo.
+La referencia vigente es la validación local del 2026-12-29 (extracción de
+semántica Linux residual y KNA-1 ampliada): `cargo test --workspace --offline
+--no-fail-fast -- --test-threads=1` dio 3006 passed, 0 failed y 1 ignored
+(reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 = 50 contrato +
+723 adaptador y 50 con `--no-default-features`, `kernel-core` 230 + 5 de
+arquitectura, `kernel-services` 705, `kernel-fs` 280, `kernel-net` 166,
+`kernel-gfx` 59 unit + 28 integración, `kernel-drivers` 404, `kernel-user` 22,
+`kernel-tools` 6, `kernel` 5 por defecto y 5 con `--features abi-linux`).
+Pasaron `cargo fmt --check`, clippy host (`--workspace --all-targets --offline
+-- -D warnings`), clippy bare-metal de `kernel` (`x86_64-unknown-none`, default
+y con `--features abi-linux`), clippy UEFI con `--features uefi,abi-linux --bin
+kernel-uefi`, `cargo xtask uefi --release --offline` (compila
+abi-linux+services+kernel), UEFI native-only `--features uefi` y
+`repos/packaging/tests/run.sh` (`kernel-packaging: ok`). `mkxiso/tests/test.sh`
+no se re-ejecutó tras la última oleada; su última ejecución dio 785 passed, 1
+failed (caso 629 preexistente) y 0 skipped. No se ejecutaron smokes
+QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build
+corriendo. La validación histórica del 2026-12-25 (2833 tests, 1 ignorado,
+`kernel-packaging` 252 checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335,
+`xpm-aur` 83 y libvirt real con `repos/tests/qemu/libvirt-live-smoke.py`) y la
+del 2026-12-20 con kernel Arch de compatibilidad quedan registradas más abajo.
 El número exacto de tests del workspace lo imprime `cargo test`. No uses
 `--all-features` en el workspace: activa la feature `uefi` del crate `kernel`
 para el host. El stub se compila aparte con su target.
@@ -358,27 +360,30 @@ Validación local histórica (2026-12-17):
 - **Pendiente:** release firmado con claves del propietario y validación en
   hardware físico (Secure Boot/TPM reales).
 
-## Validación local de referencia (2026-12-29, limpieza de deuda ABI neutral)
+## Validación local de referencia (2026-12-29, extracción de semántica Linux residual y KNA-1 ampliada)
 
 - **Workspace:** `cargo test --workspace --offline --no-fail-fast --
-  --test-threads=1` = 2891 passed, 0 failed, 1 ignored. Reparto:
-  `kernel-services` 779, `abi-linux` 404 con `kernel-adapter` (49 de contrato +
-  355 de dispatcher/seccomp/signal_frame/hooks) y 49 con
-  `--no-default-features`, `kavrion-abi` 22, `abi-native` 2, `kernel` 4 por
-  defecto y 4 con `--features abi-linux`, `kernel-core` 225 tests + 5 de
-  arquitectura (`repos/core/tests/architecture.rs`), `kernel-fs` 406,
-  `kernel-net` 221, `kernel-drivers` 397, `kernel-user` 23 y `kernel-tools` 6.
+  --test-threads=1` = 3006 passed, 0 failed, 1 ignored. Reparto:
+  `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 con `kernel-adapter` (50
+  de contrato + 723 de adaptador) y 50 con `--no-default-features`,
+  `kernel-core` 230 tests + 5 de arquitectura
+  (`repos/core/tests/architecture.rs`), `kernel-services` 705, `kernel-fs` 280,
+  `kernel-net` 166, `kernel-gfx` 59 unit + 28 de integración, `kernel-drivers`
+  404, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 por defecto y 5 con
+  `--features abi-linux`.
 - **Formato y lint:** `cargo fmt --check` OK; `cargo clippy --workspace
   --all-targets --offline -- -D warnings` OK; clippy bare-metal de `kernel`
   para `x86_64-unknown-none` (default y con `--features abi-linux`) OK;
   `cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi,abi-linux
   --bin kernel-uefi --offline -- -D warnings` OK.
-- **Empaquetado y mkxiso:** `bash repos/packaging/tests/run.sh` OK
-  (`kernel-packaging: ok`); `bash mkxiso/tests/test.sh` no se re-ejecutó tras la
-  última oleada; su última ejecución dio 785 passed, 1 failed (caso 629
-  preexistente), 0 skipped.
-- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO,
-  `cargo xtask uefi` y `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
+- **UEFI y empaquetado:** `cargo xtask uefi --release --offline` OK (compila
+  abi-linux+services+kernel); UEFI native-only `--features uefi` OK;
+  `bash repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+  `bash mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada; su
+  última ejecución dio 785 passed, 1 failed (caso 629 preexistente), 0
+  skipped.
+- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO y
+  `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
 
 ## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
 

@@ -135,15 +135,15 @@ aunque contengan un `.git`; no son submódulos.
   `../drivers`, `../fs`, `../gfx`, `../libs`, `../net`, `../services`,
   `../tools`, `../user`). Los packages `kernel-*` conservan su nombre aunque su
   repo haya perdido el prefijo `kernel-`; `kernel-services` es el crate
-  neutral de servicios que compone `kernel` (y consume `abi-linux` mediante su
-  feature `kernel-adapter`). El layout `repos/<repo>` es un requisito del
-  build; el workspace no copia el código de los componentes.
+  neutral de servicios que compone `kernel`. El layout `repos/<repo>` es un
+  requisito del build; el workspace no copia el código de los componentes.
 - `kernel` compone `kernel-services` y `abi-native` por defecto (native-only,
   sin `abi-linux`; `cargo tree -p kernel` no lo muestra); `abi-linux` se activa
   con su feature opcional `abi-linux` (perfil Arch-compat; `cargo xtask uefi`
-  compila con `--features uefi,abi-linux`) y `kernel-user` la declara con
-  `default-features = false` (solo contrato, sin `kernel-services`). El init
-  nativo KNA-1 vive en `repos/kernel/src/native.rs`.
+  compila con `--features uefi,abi-linux`). `repos/user` (`kernel-user`) es
+  userland nativo KNA-1 sobre `kavrion-abi` (sin `abi-linux`); su antiguo
+  runtime Linux vive en `abi_linux::user_runtime` (feature `user-runtime`). El
+  init nativo KNA-1 vive en `repos/kernel/src/native.rs`.
 - `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm`, `xpkg`
   y `xpm-aur` se compilan con `scripts/repo-cargo.sh` (que fija la toolchain
   pinneada desde `rust-toolchain.toml`) para no heredar esa sustitución.
