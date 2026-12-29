@@ -1,13 +1,15 @@
 # Kavrion kernel workspace
 
-Workspace de build del kernel de X (Kavrion). Compone 13 repos de
-componentes en `repos/`, librerías en `libs/`, el repositorio privado
-`kavrion/kernel-meta` y las herramientas de
-empaquetado/ISO `xpm`, `xpkg`, `xpm-aur` (en `repos/`) y `mkxiso` (en
-`mkxiso/`); la raíz aporta el workspace Cargo, la toolchain pinneada, los
-scripts y la documentación; `vendor/` se clona desde `kavrion/vendor` para
-compilar offline. No es un monorepo y no usa submódulos: cada repo conserva su
-historial y se clona con `scripts/sync-repos.sh`.
+Workspace de build del kernel de X (Kavrion). Compone 16 repos de
+componentes en `repos/` (con el contrato neutral `repos/abi`, las
+personalidades `repos/abi-linux` y `repos/abi-native` y los servicios
+neutrales `repos/services`), librerías en `libs/`,
+el repositorio privado `kavrion/meta` en `.local/kernel-meta` y las
+herramientas de empaquetado/ISO `xpm`, `xpkg`, `xpm-aur` (en `repos/`) y
+`mkxiso` (en `mkxiso/`); la raíz aporta el workspace Cargo, la toolchain
+pinneada, los scripts y la documentación; `vendor/` se clona desde
+`kavrion/vendor` para compilar offline. No es un monorepo y no usa submódulos:
+cada repo conserva su historial y se clona con `scripts/sync-repos.sh`.
 
 ## Inicio rápido
 
@@ -22,10 +24,10 @@ source scripts/env.sh
 cargo test --workspace
 ```
 
-`sync-repos.sh` clona los repos que falten y deja la rama `dev` en todos
-ellos; `kavrion/kernel-meta` es privado y se omite con aviso si no hay
-credenciales. Rustup instala la toolchain 1.100.0 si no está disponible en la
-máquina.
+`sync-repos.sh` clona los repos que falten según `scripts/repos.list` y deja la
+rama `dev` en todos ellos; `kavrion/meta` es privado y se omite con
+aviso si no hay credenciales. Rustup instala la toolchain 1.100.0 si no está
+disponible en la máquina.
 
 ## Documentación
 

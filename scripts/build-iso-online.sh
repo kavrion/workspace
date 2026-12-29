@@ -97,21 +97,22 @@ normalize_pe() {
 }
 normalize_pe "$kernel_efi" || { echo "build-iso-online: could not normalize PE timestamp of $kernel_efi" >&2; exit 1; }
 rm -rf -- "$assets_dir/initramfs"
-bash "$root/repos/kernel-packaging/initramfs/build.sh" "$assets_dir/initramfs"
+bash "$root/repos/packaging/initramfs/build.sh" "$assets_dir/initramfs"
 initrd="$assets_dir/initramfs/initramfs.cpio"
 [[ -s "$initrd" ]] || { echo "build-iso-online: missing $initrd" >&2; exit 1; }
-version="$(sed -n 's/^pkgver=//p' "$root/repos/kernel-packaging/PKGBUILD" | head -1)"
+version="$(sed -n 's/^pkgver=//p' "$root/repos/packaging/PKGBUILD" | head -1)"
 [[ -n "$version" ]] || version="0.1.0"
 
 live_kbi="$assets_dir/kavrion-live.efi"
 rm -f -- "$live_kbi"
-bash "$root/repos/kernel-tests/qemu/build-kbi.sh" "$kernel_efi" "$initrd" "$live_kbi" >/dev/null
+bash "$root/repos/tests/qemu/build-kbi.sh" "$kernel_efi" "$initrd" "$live_kbi" >/dev/null
 normalize_pe "$live_kbi" || { echo "build-iso-online: could not normalize PE timestamp of $live_kbi" >&2; exit 1; }
 [[ -s "$live_kbi" ]] || { echo "build-iso-online: missing $live_kbi" >&2; exit 1; }
 
 export KAVRION_KERNEL_EFI="$kernel_efi"
 export KAVRION_ONLINE_KERNEL_EFI="$kernel_efi"
 export KAVRION_ONLINE_INITRAMFS="$initrd"
+export KAVRION_ONLINE_KBI="$live_kbi"
 export KAVRION_ONLINE_VERSION="$version"
 export XPM_BIN="$xpm_bin"
 export XPKG_BIN="$xpkg_bin"
@@ -134,9 +135,17 @@ fi
 "$root/mkxiso/mkxiso" "${mkxiso_args[@]}" "$profile"
 
 iso_version="$(date -u -d "@$SOURCE_DATE_EPOCH" +%Y.%m.%d)"
-iso="$out/kavrion-${iso_version}-x86_64.iso"
+iso=""
+for candidate in \
+    "$out/kavrion-${iso_version}-x86_64.iso" \
+    "$out/kavrion-full-${iso_version}-x86_64.iso"; do
+    if [[ -s "$candidate" ]]; then
+        iso="$candidate"
+        break
+    fi
+done
 if [[ ! -s "$iso" ]]; then
-    iso="$(find "$out" -maxdepth 1 -type f -name "kavrion-${iso_version}-*.iso" -print -quit)"
+    iso="$(find "$out" -maxdepth 1 -type f -name "kavrion-*-${iso_version}-*.iso" -print -quit)"
 fi
 [[ -n "$iso" && -s "$iso" ]] || { echo "build-iso-online: no ISO produced under $out" >&2; exit 1; }
 printf 'ISO: %s\n' "$iso"

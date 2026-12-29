@@ -192,8 +192,8 @@ jobs:
       - name: Prepare busybox fixture
         run: |
           if command -v busybox >/dev/null 2>&1; then
-            mkdir -p repos/kernel-tests/userland/build
-            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+            mkdir -p repos/tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/tests/userland/build/busybox
           else
             echo "::warning::busybox not available; initramfs will omit the busybox fixture"
           fi
@@ -277,8 +277,8 @@ jobs:
       - name: Prepare busybox fixture
         run: |
           if command -v busybox >/dev/null 2>&1; then
-            mkdir -p repos/kernel-tests/userland/build
-            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+            mkdir -p repos/tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/tests/userland/build/busybox
           else
             echo "::warning::busybox not available; busybox-based smokes will be skipped"
           fi
@@ -300,7 +300,7 @@ jobs:
           SERIAL_LOG: target/ci-logs/poll-serial.log
         run: |
           mkdir -p target/ci-logs
-          python3 repos/kernel-tests/qemu/poll-smoke.py esp
+          python3 repos/tests/qemu/poll-smoke.py esp
 
       - name: Smoke filemap (TCG)
         id: filemap
@@ -311,7 +311,7 @@ jobs:
           SERIAL_LOG: target/ci-logs/filemap-serial.log
         run: |
           mkdir -p target/ci-logs
-          python3 repos/kernel-tests/qemu/filemap-smoke.py esp
+          python3 repos/tests/qemu/filemap-smoke.py esp
 
       - name: Smoke pty (TCG)
         id: pty
@@ -330,7 +330,7 @@ jobs:
               exit 0
             fi
           done
-          python3 repos/kernel-tests/qemu/pty-smoke.py esp
+          python3 repos/tests/qemu/pty-smoke.py esp
 
       - name: Smoke ptyjob (TCG)
         id: ptyjob
@@ -349,7 +349,7 @@ jobs:
               exit 0
             fi
           done
-          python3 repos/kernel-tests/qemu/ptyjob-smoke.py esp
+          python3 repos/tests/qemu/ptyjob-smoke.py esp
 
       - name: Matrix smokes (TCG subset)
         id: matrix
@@ -383,7 +383,7 @@ jobs:
           if [ ! -d cache/rootfs ]; then
             args+=(GPG=0 TLS=0)
           fi
-          env "${args[@]}" bash repos/kernel-tests/qemu/matrix-smoke.sh esp
+          env "${args[@]}" bash repos/tests/qemu/matrix-smoke.sh esp
 
       - name: Fail if any TCG smoke failed
         if: always()

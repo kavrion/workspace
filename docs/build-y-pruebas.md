@@ -11,13 +11,15 @@ a ella.
 source scripts/env.sh
 ```
 
-`sync-repos.sh` clona o actualiza los repos de `scripts/repos.list` (componentes
-en `repos/`, `libs/`, `vendor/`, herramientas `xpm`/`xpkg`/`xpm-aur`, `mkxiso`
-y el contexto privado `kernel-meta` de `kavrion/kernel-meta`), alinea `origin`,
-descarga todas las ramas sin tocar etiquetas locales, deja la rama `dev` y
-avanza con `merge --ff-only`. No cambia de rama si un repo tiene cambios
-locales y un fallo de avance no detiene al resto. Si no hay credenciales para el
-repo privado `kavrion/kernel-meta`, lo omite con aviso.
+`sync-repos.sh` clona o actualiza los repos de `scripts/repos.list` (los 16
+componentes en `repos/` con rutas sin prefijo `kernel-`, incluidos `repos/abi`,
+`repos/abi-linux`, `repos/abi-native` y `repos/services`, además de `libs/`,
+`vendor/`, herramientas `xpm`/`xpkg`/`xpm-aur`, `mkxiso` y el contexto privado
+`.local/kernel-meta` de `kavrion/meta`), alinea `origin`, descarga todas
+las ramas sin tocar etiquetas locales, deja la rama `dev` y avanza con
+`merge --ff-only`. No cambia de rama si un repo tiene cambios locales y un fallo
+de avance no detiene al resto. Si no hay credenciales para el repo privado
+`kavrion/meta`, lo omite con aviso.
 
 Sin `repos/`, `libs/` y `vendor/` clonados, el workspace Cargo no resuelve sus miembros y
 los comandos de esta página fallan.
@@ -33,23 +35,44 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-25 (detalle más abajo):
-`cargo test --workspace --offline -- --test-threads=1` (2833 tests, 1 ignorado),
-`cargo fmt --check`, clippy host + UEFI sin avisos, tests de `kernel-packaging`
-(252 checks), `mkxiso` (786/786), `xpm` (564), `xpkg` (335), `xpm-aur` (83) y
-validación real en libvirt con `repos/kernel-tests/qemu/libvirt-live-smoke.py`.
-La validación histórica del 2026-12-20 con kernel Arch de compatibilidad quedó
-registrada más abajo. El número exacto de tests del workspace lo
-imprime `cargo test`. No uses `--all-features` en el workspace:
-activa la feature `uefi` del crate `kernel` para el host. El stub se compila
-aparte con su target.
+La referencia vigente es la validación local del 2026-12-29 (limpieza de deuda
+ABI neutral): `cargo test --workspace --offline --no-fail-fast --
+--test-threads=1` dio 2891 passed, 0 failed y 1 ignored (reparto:
+`kernel-services` 779, `abi-linux` 404 con `kernel-adapter` y 49 con
+`--no-default-features`, `kavrion-abi` 22, `abi-native` 2, `kernel` 4 por
+defecto y 4 con `--features abi-linux`, `kernel-core` 225 + 5 de arquitectura,
+`kernel-fs` 406, `kernel-net` 221, `kernel-drivers` 397, `kernel-user` 23,
+`kernel-tools` 6). Pasaron `cargo fmt --check`, clippy host (`--workspace
+--all-targets --offline -- -D warnings`), clippy bare-metal de `kernel`
+(`x86_64-unknown-none`, default y con `--features abi-linux`), clippy UEFI con
+`--features uefi,abi-linux --bin kernel-uefi` y `repos/packaging/tests/run.sh`
+(`kernel-packaging: ok`). `mkxiso/tests/test.sh` no se re-ejecutó tras la última
+oleada; su última ejecución dio 785 passed, 1 failed (caso 629 preexistente) y 0
+skipped. No se ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `cargo xtask
+uefi` ni `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo. La validación
+histórica del 2026-12-25 (2833 tests, 1 ignorado, `kernel-packaging` 252
+checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83 y libvirt real
+con `repos/tests/qemu/libvirt-live-smoke.py`) y la del 2026-12-20 con kernel
+Arch de compatibilidad quedan registradas más abajo.
+El número exacto de tests del workspace lo imprime `cargo test`. No uses
+`--all-features` en el workspace: activa la feature `uefi` del crate `kernel`
+para el host. El stub se compila aparte con su target.
 
 ## Builds específicos
 
-Kernel bare-metal:
+Kernel bare-metal (por defecto native-only: `abi-native` + `kernel-services`,
+sin `abi-linux`):
 
 ```bash
 cargo build -p kernel --target x86_64-unknown-none --release
+cargo tree -p kernel   # no muestra abi-linux con la feature por defecto
+```
+
+Perfil Arch-compat (personalidad Linux explícita):
+
+```bash
+cargo build -p kernel --target x86_64-unknown-none --release --features abi-linux
+cargo tree -p kernel --features abi-linux   # incluye abi-linux
 ```
 
 Comprobación sin `std` y lint del target del kernel:
@@ -57,19 +80,26 @@ Comprobación sin `std` y lint del target del kernel:
 ```bash
 cargo check -p kernel --target x86_64-unknown-none
 cargo clippy -p kernel --target x86_64-unknown-none -- -D warnings
+cargo clippy -p kernel --target x86_64-unknown-none --features abi-linux -- -D warnings
 ```
 
-Stub UEFI:
+Stub UEFI native-only y perfil compat:
 
 ```bash
+# Stub sin personalidad Linux
 cargo build -p kernel --target x86_64-unknown-uefi --features uefi --bin kernel-uefi
+# Perfil Arch-compat (el que usa el empaquetado y la ISO)
+cargo build -p kernel --target x86_64-unknown-uefi --features uefi,abi-linux --bin kernel-uefi
 ```
 
 El binario queda en
 `target/x86_64-unknown-uefi/<debug|release>/kernel-uefi.efi`.
-`cargo xtask uefi [--release]` ejecuta el mismo build; `cargo xtask image` es el
-que lo copia a la ESP. El target UEFI no tiene tests de host: se valida con el
-build y con los smokes de arranque.
+`cargo xtask uefi [--release]` compila el stub con `--features uefi,abi-linux`
+(perfil Arch-compat; `kernel-services` + `abi-linux` + `kernel`);
+`scripts/build-iso-online.sh` y `repos/packaging/PKGBUILD` lo invocan así;
+`cargo xtask image` es el que copia el PE a la ESP. El target UEFI no tiene
+tests de host: se valida con el build y con los smokes de arranque. El build
+del stub solo con `--features uefi` enlaza la ruta native-only (`native.rs`).
 
 ## Imagen, QEMU y captura
 
@@ -102,8 +132,9 @@ cargo xtask dist --release --with-kbi
 
 `dist` escribe `dist/kavrion-kernel-src-<pkgver>.tar.zst` (o `.tar.gz` si no hay
 `zstd`), `SHA256SUMS` y `dist/README`. Incluye los metadatos Cargo, `vendor/`,
-`libs/`, `scripts/env.sh`, el `README.md` raíz y todos los `repos/kernel*`;
-excluye `target/`, `esp/`, logs y artefactos de build.
+`libs/`, `scripts/env.sh`, el `README.md` raíz y los 16 repositorios de
+componentes bajo `repos/` (incluido `repos/services`); excluye `target/`,
+`esp/`, logs y artefactos de build.
 
 | Opción | Efecto |
 |---|---|
@@ -119,9 +150,9 @@ release sigue pendiente.
 Con la ESP preparada:
 
 ```bash
-bash repos/kernel-tests/qemu/boot-smoke.sh esp
-bash repos/kernel-tests/qemu/matrix-smoke.sh
-python3 repos/kernel-tests/qemu/kma-smoke.py esp
+bash repos/tests/qemu/boot-smoke.sh esp
+bash repos/tests/qemu/matrix-smoke.sh
+python3 repos/tests/qemu/kma-smoke.py esp
 ```
 
 - `boot-smoke.sh` exige el arranque UEFI y la línea `kernel: boot ok`.
@@ -133,13 +164,13 @@ Matriz focalizada de ejemplo:
 
 ```bash
 SMP=1 KMA=1 NVME=1 XHCI=1 E1000E=1 IOMMU=1 TIMEOUT=90 \
-  bash repos/kernel-tests/qemu/matrix-smoke.sh
+  bash repos/tests/qemu/matrix-smoke.sh
 ```
 
 La matriz omite con aviso algunos pasos si falta su fixture; otros, como
 `fsmeta` o `9p`, fallan si el fixture no está. Los requisitos, las variables y
 los marcadores de cada smoke están en
-[`../repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md).
+[`../repos/tests/qemu/README.md`](../repos/tests/qemu/README.md).
 Los logs de arranque quedan en `target/kernel-tests/`.
 
 ### Laboratorio F6
@@ -147,7 +178,7 @@ Los logs de arranque quedan en `target/kernel-tests/`.
 El laboratorio F6 usa `cache/f6/arch-rootfs.img` y el bootstrap Arch de `cache/`:
 
 ```bash
-F6_SYSTEMD=1 python3 repos/kernel-tests/qemu/f6-rootfs-smoke.py esp
+F6_SYSTEMD=1 python3 repos/tests/qemu/f6-rootfs-smoke.py esp
 ```
 
 Sin `F6_SYSTEMD`, el smoke monta la imagen y prueba `chroot` y un binario
@@ -182,20 +213,20 @@ forman parte del workspace raíz y no se prueban con `cargo test --workspace`.
 
 El empaquetado real, el repositorio local `kavrion.db`, el instalador
 `xinstall` y los scripts `x` portados de equislinux viven en
-`repos/kernel-packaging`; su perfil `iso/` es legado. El generador oficial y los
+`repos/packaging`; su perfil `iso/` es legado. El generador oficial y los
 perfiles ISO actuales viven en `mkxiso` (`profile/` online y `profile-full/`
 Hyprland):
 
 ```bash
 # Construir .xp con xpkg y el repositorio local cache/kavrion-repo/repo/
-bash repos/kernel-packaging/tools/build-packages.sh
+bash repos/packaging/tools/build-packages.sh
 
 # Comprobaciones de empaquetado (sin root/red/QEMU)
-bash repos/kernel-packaging/tests/run.sh
+bash repos/packaging/tests/run.sh
 
 # Plan del instalador
 X_DRY=1 X_INSTALL_JSON=/tmp/x-install.json \
-  bash repos/kernel-packaging/installer/install.sh
+  bash repos/packaging/installer/install.sh
 
 # ISO online oficial (perfil mkxiso/profile, kavrion_overlay="online")
 bash scripts/build-iso-online.sh
@@ -206,9 +237,9 @@ kernel/initramfs (`KAVRION_KERNEL_EFI`/`KAVRION_ONLINE_INITRAMFS` o equivalentes
 `scripts/build-iso-online.sh` los compila y exporta antes de llamar a `mkxiso`.
 El detalle completo está en [`../mkxiso/README.md`](../mkxiso/README.md) y, para
 el empaquetado/instalador y el perfil legado, en
-[`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md)
+[`../repos/packaging/docs/instalador-y-iso.md`](../repos/packaging/docs/instalador-y-iso.md)
 y
-[`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md).
+[`../repos/packaging/docs/build-e-instalacion.md`](../repos/packaging/docs/build-e-instalacion.md).
 
 ## Validación local y matriz de release
 
@@ -220,10 +251,10 @@ Validación libvirt real (fases encadenables; `auto` incluye también la fase
 `installed`):
 
 ```bash
-python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
+python3 repos/tests/qemu/libvirt-live-smoke.py \
   --iso out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso \
   --phase live --keep --workdir /tmp/kav-live
-python3 repos/kernel-tests/qemu/libvirt-live-smoke.py \
+python3 repos/tests/qemu/libvirt-live-smoke.py \
   --iso out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso \
   --phase auto --keep --workdir /tmp/kav-auto --timeout-install 1650
 ```
@@ -244,7 +275,7 @@ FULL=1 DIST=1 SECUREBOOT=1 TPM=1 scripts/ci-release-matrix.sh
 Escribe un log por paso en `cache/logs/release-matrix-<timestamp>`, resume
 PASS/FAIL/SKIP y devuelve código distinto de cero si algo falla. No ejecuta
 `git` ni requiere `sudo`. El detalle de pasos, fixtures y variables está en
-[`../repos/kernel-tests/ci/README.md`](../repos/kernel-tests/ci/README.md).
+[`../repos/tests/ci/README.md`](../repos/tests/ci/README.md).
 
 Validación local histórica (2026-12-17):
 
@@ -327,6 +358,28 @@ Validación local histórica (2026-12-17):
 - **Pendiente:** release firmado con claves del propietario y validación en
   hardware físico (Secure Boot/TPM reales).
 
+## Validación local de referencia (2026-12-29, limpieza de deuda ABI neutral)
+
+- **Workspace:** `cargo test --workspace --offline --no-fail-fast --
+  --test-threads=1` = 2891 passed, 0 failed, 1 ignored. Reparto:
+  `kernel-services` 779, `abi-linux` 404 con `kernel-adapter` (49 de contrato +
+  355 de dispatcher/seccomp/signal_frame/hooks) y 49 con
+  `--no-default-features`, `kavrion-abi` 22, `abi-native` 2, `kernel` 4 por
+  defecto y 4 con `--features abi-linux`, `kernel-core` 225 tests + 5 de
+  arquitectura (`repos/core/tests/architecture.rs`), `kernel-fs` 406,
+  `kernel-net` 221, `kernel-drivers` 397, `kernel-user` 23 y `kernel-tools` 6.
+- **Formato y lint:** `cargo fmt --check` OK; `cargo clippy --workspace
+  --all-targets --offline -- -D warnings` OK; clippy bare-metal de `kernel`
+  para `x86_64-unknown-none` (default y con `--features abi-linux`) OK;
+  `cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi,abi-linux
+  --bin kernel-uefi --offline -- -D warnings` OK.
+- **Empaquetado y mkxiso:** `bash repos/packaging/tests/run.sh` OK
+  (`kernel-packaging: ok`); `bash mkxiso/tests/test.sh` no se re-ejecutó tras la
+  última oleada; su última ejecución dio 785 passed, 1 failed (caso 629
+  preexistente), 0 skipped.
+- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO,
+  `cargo xtask uefi` y `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
+
 ## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
 
 - **ISO:** `out/kavrion-live-final3/kavrion-2026.12.20-x86_64.iso`
@@ -359,7 +412,7 @@ Validación local histórica (2026-12-17):
   systemd-boot -> KBI -> Kavrion: `kernel: ext4 mounted partition=2`,
   `kavrion-init: root mounted /dev/vda2 init=/usr/lib/systemd/systemd`,
   systemd `running` y login `x`/`kavrion` correcto.
-- **Pruebas:** `repos/kernel-packaging/tests/run.sh` OK (252 checks `ok -`,
+- **Pruebas:** `repos/packaging/tests/run.sh` OK (252 checks `ok -`,
   shellcheck y guards incluidos); `mkxiso/tests/test.sh` 785 passed / 0 failed /
   0 skipped; `scripts/ci-release-matrix.sh` 16 PASS / 0 FAIL / 7 SKIP (`fmt`,
   `clippy-workspace`, `test-workspace`, `kernel-packaging-tests`, `xpm-tests`,
@@ -387,9 +440,9 @@ Validación local histórica (2026-12-17):
 | Formato y lint | `cargo fmt --check` y clippy host + UEFI con `-D warnings` | Sin avisos. |
 | Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
-| Arranque | `bash repos/kernel-tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
-| Empaquetado | `bash repos/kernel-packaging/tests/run.sh` | `kernel-packaging: ok`. |
-| Paquetes xpkg | `bash repos/kernel-packaging/tools/build-packages.sh` | `repo/kavrion.db` con 11 `.xp` (6 base + 5 extras Hyprland). |
+| Arranque | `bash repos/tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
+| Empaquetado | `bash repos/packaging/tests/run.sh` | `kernel-packaging: ok`. |
+| Paquetes xpkg | `bash repos/packaging/tools/build-packages.sh` | `repo/kavrion.db` con 11 `.xp` (6 base + 5 extras Hyprland). |
 | Pantalla | `cargo xtask screenshot` | `screenshot: OK`. |
 | Release de fuentes | `cargo xtask dist --release` | Tarball y `SHA256SUMS` en `dist/`. |
 | Matriz de release | `scripts/ci-release-matrix.sh` | Resumen PASS/FAIL/SKIP sin FAIL. |

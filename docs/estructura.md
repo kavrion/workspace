@@ -6,7 +6,7 @@ compone el workspace Cargo y dónde añadir repos, scripts o documentación.
 ## Árbol
 
 ```text
-kernel/
+workspace/
 ├── README.md
 ├── Cargo.toml                 # Workspace Cargo: miembros y exclusiones
 ├── Cargo.lock                 # Versiones resueltas
@@ -41,25 +41,29 @@ kernel/
 │   └── repos.list
 ├── vendor/                    # repo kavrion/vendor; ignorado (se clona aparte)
 ├── repos/                     # ignorado; se clona con sync-repos.sh
-│   ├── kernel/
-│   ├── kernel-abi/
-│   ├── kernel-boot/
-│   ├── kernel-core/
-│   ├── kernel-drivers/
-│   ├── kernel-fs/
-│   ├── kernel-gfx/
-│   ├── kernel-libs/
-│   ├── kernel-net/
-│   ├── kernel-packaging/
-│   ├── kernel-tests/
-│   ├── kernel-tools/
-│   ├── kernel-user/
+│   ├── kernel/                # package kernel (composition root)
+│   ├── abi/                   # package kavrion-abi (contrato neutral KNA-1)
+│   ├── abi-linux/             # package abi-linux (personalidad Linux opcional)
+│   ├── abi-native/            # package abi-native (personalidad KNA-1 default)
+│   ├── boot/                  # package kernel-boot
+│   ├── core/                  # package kernel-core
+│   ├── drivers/               # package kernel-drivers
+│   ├── fs/                    # package kernel-fs
+│   ├── gfx/                   # package kernel-gfx
+│   ├── libs/                  # package kernel-libs
+│   ├── net/                   # package kernel-net
+│   ├── packaging/             # package/repo packaging
+│   ├── services/              # package kernel-services (servicios neutrales)
+│   ├── tests/                 # package/repo tests
+│   ├── tools/                 # package kernel-tools
+│   ├── user/                  # package kernel-user
 │   ├── xpm/                   # repo kavrion/xpm
 │   ├── xpkg/                  # repo kavrion/xpkg
 │   └── xpm-aur/               # repo kavrion/xpm-aur
-├── kernel-meta/               # repo kavrion/kernel-meta (privado, ignorado)
+├── .local/
+│   └── kernel-meta/           # repo kavrion/meta (privado, ignorado)
 ├── mkxiso/                    # repo kavrion/mkxiso (ignorado); perfil online/ y profile-full/
-├── libs/                      # ignorado; repo kavrion/libs
+├── libs/                      # ignorado; repo kavrion/libs-incubator
 │   ├── ext4-ro/
 │   └── free-list-alloc/
 ├── target/                    # generado
@@ -75,14 +79,14 @@ kernel/
 |---|---|---|
 | `README.md` y `docs/` | Presentación del workspace y documentación de orquestación. | Sí |
 | `.github/workflows/` | Workflows de GitHub Actions conservados solo con disparo manual (`workflow_dispatch`); no hay CI remota automática. La validación del workspace es local. | Sí |
-| `scripts/` | Toolchain, sincronización, `repos.list`, `repo-cargo.sh` para `xpm`/`xpkg`/`xpm-aur`, construcción de ISO online `build-iso-online.sh` y matriz de release `ci-release-matrix.sh`. | Sí |
+| `scripts/` | Toolchain, sincronización, `repos.list` (rutas bajo `repos/`, URLs `kavrion/<nombre>.git` y rama `dev`, incluidos `abi-linux`/`abi-native`/`services`), `repo-cargo.sh` para `xpm`/`xpkg`/`xpm-aur`, construcción de ISO online `build-iso-online.sh` y matriz de release `ci-release-matrix.sh` (clippy UEFI con `--features uefi,abi-linux`). | Sí |
 | `Cargo.toml` | Miembros del workspace, exclusiones y perfil de release. | Sí |
 | `Cargo.lock` | Versiones resueltas de las dependencias. | Sí |
 | `rust-toolchain.toml` | Canal 1.100.0, componentes y targets. | Sí |
 | `.cargo/config.toml` | Sustitución de crates.io por `vendor/` y alias `xtask`. | Sí |
 | `vendor/` | Repo `kavrion/vendor`: fuentes vendorizadas para compilar sin red. | No (repo aparte) |
-| `repos/` | Repos de componentes y herramientas (`xpm`, `xpkg`, `xpm-aur`). | No |
-| `kernel-meta/` | Repo privado `kavrion/kernel-meta`: ADRs, estándares y contexto interno. | No (repo aparte) |
+| `repos/` | Repos de componentes (`kernel`, `abi`, `abi-linux`, `abi-native`, `boot`, `core`, `drivers`, `fs`, `gfx`, `libs`, `net`, `packaging`, `services`, `tests`, `tools`, `user`) y herramientas (`xpm`, `xpkg`, `xpm-aur`). | No |
+| `.local/kernel-meta/` | Repo privado `kavrion/meta`: ADRs, estándares y contexto interno. | No (repo aparte) |
 | `mkxiso/` | Repo `kavrion/mkxiso`: generador oficial de ISO con perfiles `profile/` (online) y `profile-full/` (Hyprland). | No (repo aparte) |
 | `libs/` | Repo de librerías en incubación. | No |
 | `target/` | Artefactos de Cargo y logs de smokes. | No |
@@ -104,7 +108,7 @@ clonados y el material que no debe publicarse:
 
 | Ruta | Origen |
 |---|---|
-| `repos/`, `libs/`, `vendor/`, `mkxiso/` y `kernel-meta` (privado) | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
+| `repos/`, `libs/`, `vendor/`, `mkxiso/` y `.local/kernel-meta` (privado) | `scripts/sync-repos.sh`; cada uno conserva su propio `.git`. |
 | `target/` | `cargo build`, `cargo test`, `cargo clippy` y logs de smokes. |
 | `esp/` | `cargo xtask image`, `run` o `screenshot`. |
 | `dist/` | `cargo xtask dist`. |
@@ -119,14 +123,27 @@ aunque contengan un `.git`; no son submódulos.
 
 ## Modelo de composición
 
-- El workspace Cargo tiene 14 miembros: 11 de los 13 repos de componentes,
-  `libs/ext4-ro`, `libs/free-list-alloc` y `repos/kernel-libs/kma`.
-- `repos/kernel-packaging` y `repos/kernel-tests` no tienen `Cargo.toml` y se
-  excluyen. `repos/xpm`, `repos/xpkg` y `repos/xpm-aur` también, porque tienen
-  su propio workspace Cargo.
-- Los crates de los componentes se enlazan con `path = "../kernel-*"`. El layout
-  `repos/<repo>` es un requisito del build; el workspace no copia el código de
-  los componentes.
+- El workspace Cargo tiene 17 miembros: 14 de los 16 repos de componentes
+  (`kernel`, `abi`, `abi-linux`, `abi-native`, `boot`, `core`, `drivers`, `fs`,
+  `gfx`, `libs`, `net`, `services`, `tools` y `user`), `libs/ext4-ro`,
+  `libs/free-list-alloc` y `repos/libs/kma`.
+- `repos/packaging` y `repos/tests` no tienen `Cargo.toml` y se excluyen;
+  `repos/xpm`, `repos/xpkg` y `repos/xpm-aur` tienen su propio workspace Cargo y
+  quedan fuera de la raíz.
+- Los crates de los componentes se enlazan con dependencias de path hermanas
+  (`../abi`, `../abi-linux`, `../abi-native`, `../boot`, `../core`,
+  `../drivers`, `../fs`, `../gfx`, `../libs`, `../net`, `../services`,
+  `../tools`, `../user`). Los packages `kernel-*` conservan su nombre aunque su
+  repo haya perdido el prefijo `kernel-`; `kernel-services` es el crate
+  neutral de servicios que compone `kernel` (y consume `abi-linux` mediante su
+  feature `kernel-adapter`). El layout `repos/<repo>` es un requisito del
+  build; el workspace no copia el código de los componentes.
+- `kernel` compone `kernel-services` y `abi-native` por defecto (native-only,
+  sin `abi-linux`; `cargo tree -p kernel` no lo muestra); `abi-linux` se activa
+  con su feature opcional `abi-linux` (perfil Arch-compat; `cargo xtask uefi`
+  compila con `--features uefi,abi-linux`) y `kernel-user` la declara con
+  `default-features = false` (solo contrato, sin `kernel-services`). El init
+  nativo KNA-1 vive en `repos/kernel/src/native.rs`.
 - `vendor/` sustituye crates.io para todos los builds de la raíz. `xpm`, `xpkg`
   y `xpm-aur` se compilan con `scripts/repo-cargo.sh` (que fija la toolchain
   pinneada desde `rust-toolchain.toml`) para no heredar esa sustitución.
@@ -138,7 +155,8 @@ aunque contengan un `.git`; no son submódulos.
 
 1. Crea el repositorio en su propio historial, con `README.md`, `docs/` y sus
    archivos de licencia.
-2. Añade una línea a `scripts/repos.list` con la ruta destino, la URL y la rama.
+2. Añade una línea a `scripts/repos.list` con la ruta destino, la URL
+   `https://github.com/kavrion/<repo>.git` y la rama `dev`.
 3. Si el repo es un crate, añádelo a `members` en `Cargo.toml`. Si no tiene
    manifiesto o tiene workspace propio, añádelo a `exclude`.
 4. Actualiza la tabla de componentes de
@@ -165,7 +183,7 @@ aunque contengan un `.git`; no son submódulos.
 ### Un fixture o una prueba
 
 - Las pruebas de integración, los fixtures y los smokes pertenecen a
-  `repos/kernel-tests`.
+  `repos/tests`.
 - Los fixtures locales de trabajo van en `cache/` y no se versionan.
 - No se añaden binarios, imágenes ni logs a `docs/` ni a la raíz.
 
