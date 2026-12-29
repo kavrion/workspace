@@ -36,16 +36,21 @@ Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
 La referencia vigente es la validación local del 2026-12-29 (extracción de
-semántica Linux residual y KNA-1 ampliada): `cargo test --workspace --offline
---no-fail-fast -- --test-threads=1` dio 3006 passed, 0 failed y 1 ignored
-(reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 = 50 contrato +
-723 adaptador y 50 con `--no-default-features`, `kernel-core` 230 + 5 de
-arquitectura, `kernel-services` 705, `kernel-fs` 280, `kernel-net` 166,
-`kernel-gfx` 59 unit + 28 integración, `kernel-drivers` 404, `kernel-user` 22,
-`kernel-tools` 6, `kernel` 5 por defecto y 5 con `--features abi-linux`).
-Pasaron `cargo fmt --check`, clippy host (`--workspace --all-targets --offline
--- -D warnings`), clippy bare-metal de `kernel` (`x86_64-unknown-none`, default
-y con `--features abi-linux`), clippy UEFI con `--features uefi,abi-linux --bin
+semántica Linux residual y KNA-1 ampliada). El corte está commiteado, pusheado
+a `dev` y mergeado a `main` mediante PR en todos los repos del workspace; el
+árbol está limpio y `origin/main` y `origin/dev` coinciden en contenido.
+`cargo test --workspace --offline --no-fail-fast -- --test-threads=1` dio 3006
+passed, 0 failed y 1 ignored (reparto: `kavrion-abi` 33, `abi-native` 3,
+`abi-linux` 773 = 50 contrato + 723 adaptador, `kernel-boot` 3,
+`kernel-core` 230 + 5 de arquitectura, `kernel-services` 705, `kernel-fs` 280,
+`kernel-net` 166, `kernel-gfx` 59 unit + 28 integración, `kernel-drivers` 404,
+`kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5,
+`libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest; aparte,
+`abi-linux` da 50 con `--no-default-features` y `kernel` da 5 con
+`--features abi-linux`). Pasaron `cargo fmt --check`, clippy host
+(`--workspace --all-targets --offline -- -D warnings`), clippy bare-metal de
+`kernel` (`x86_64-unknown-none`, default y con `--features abi-linux`), clippy
+UEFI con `--features uefi,abi-linux --bin
 kernel-uefi`, `cargo xtask uefi --release --offline` (compila
 abi-linux+services+kernel), UEFI native-only `--features uefi` y
 `repos/packaging/tests/run.sh` (`kernel-packaging: ok`). `mkxiso/tests/test.sh`
@@ -340,7 +345,7 @@ Validación local histórica (2026-12-17):
   `unshare(CLONE_NEWPID)` para `arch-chroot`.
 - **Pruebas de host en verde:** `cargo test --workspace --offline --
   --test-threads=1` = 2833 tests (1 ignorado), `cargo fmt --check`, clippy
-  host + UEFI con `-D warnings`, `kernel-packaging/tests/run.sh` = 252 checks
+  host + UEFI con `-D warnings`, `repos/packaging/tests/run.sh` = 252 checks
   `ok -`, `mkxiso/tests/test.sh` = 786/786, `xpm` 564, `xpkg` 335,
   `xpm-aur` 83. Evidencia en `.local/tmp/` (logs de validación, builds y
   tests; no versionada).
@@ -362,15 +367,19 @@ Validación local histórica (2026-12-17):
 
 ## Validación local de referencia (2026-12-29, extracción de semántica Linux residual y KNA-1 ampliada)
 
+- **Estado git:** corte commiteado, pusheado a `dev` y mergeado a `main`
+  mediante PR en todos los repos del workspace; árbol limpio y `origin/main` y
+  `origin/dev` coinciden en contenido.
 - **Workspace:** `cargo test --workspace --offline --no-fail-fast --
   --test-threads=1` = 3006 passed, 0 failed, 1 ignored. Reparto:
   `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 con `kernel-adapter` (50
-  de contrato + 723 de adaptador) y 50 con `--no-default-features`,
-  `kernel-core` 230 tests + 5 de arquitectura
-  (`repos/core/tests/architecture.rs`), `kernel-services` 705, `kernel-fs` 280,
-  `kernel-net` 166, `kernel-gfx` 59 unit + 28 de integración, `kernel-drivers`
-  404, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 por defecto y 5 con
-  `--features abi-linux`.
+  de contrato + 723 de adaptador), `kernel-boot` 3, `kernel-core` 230 tests +
+  5 de arquitectura (`repos/core/tests/architecture.rs`), `kernel-services`
+  705, `kernel-fs` 280, `kernel-net` 166, `kernel-gfx` 59 unit + 28 de
+  integración, `kernel-drivers` 404, `kernel-libs` 61, `kernel-user` 22,
+  `kernel-tools` 6, `kernel` 5, `libs/ext4-ro` 120, `libs/free-list-alloc`
+  14, `kma` 88 + 1 doctest; aparte, `abi-linux` da 50 con
+  `--no-default-features` y `kernel` da 5 con `--features abi-linux`.
 - **Formato y lint:** `cargo fmt --check` OK; `cargo clippy --workspace
   --all-targets --offline -- -D warnings` OK; clippy bare-metal de `kernel`
   para `x86_64-unknown-none` (default y con `--features abi-linux`) OK;
@@ -489,7 +498,7 @@ Validación local histórica (2026-12-17):
   el instalador (o con `kavrion.no_tui=1`) queda una shell autologueada con
   `/usr/bin/xpm`, `/usr/bin/xpm-aur` y `/etc/xpm.conf` preconfigurados para
   instalar paquetes online manualmente. `ttyS0` ofrece shell autologueada.
-- El configurador (`installer/configurator.sh`) cubre espejo de opciones de
+- El configurador (`repos/packaging/installer/configurator.sh`) cubre espejo de opciones de
   equislinux adaptado a Kavrion: disco (excluyendo el medio live), wipe o
   dualboot con comprobación de espacio libre, ESP auto/manual 4-10 GiB,
   idioma/locale, teclado, zona horaria, hostname (defecto `x`), usuario y
@@ -512,5 +521,5 @@ Validación local histórica (2026-12-17):
   `gpgconf --kill all` para los keyrings del target. El `umount -Rl` queda solo
   como último recurso.
 - Estado validado: ver la sección de validación local de referencia
-  (2026-12-22), [`estado-y-roadmap.md`](estado-y-roadmap.md) y la matriz local
+  (2026-12-29), [`estado-y-roadmap.md`](estado-y-roadmap.md) y la matriz local
   `scripts/ci-release-matrix.sh`.
