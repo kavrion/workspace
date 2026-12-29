@@ -183,7 +183,10 @@ aunque contengan un `.git`; no son submódulos.
 ### Un fixture o una prueba
 
 - Las pruebas de integración, los fixtures y los smokes pertenecen a
-  `repos/tests`.
+  `repos/tests`; los fuentes Linux x86_64 viven en `repos/tests/userland/linux/`
+  (con enlaces simbólicos de scripts en `userland/`) y `userland/build.sh` está
+  gateado: por defecto sale rc=2; el build explícito usa `KAVRION_ABI=linux` o
+  `KAVRION_BUILD_LINUX_FIXTURES=1`.
 - Los fixtures locales de trabajo van en `cache/` y no se versionan.
 - No se añaden binarios, imágenes ni logs a `docs/` ni a la raíz.
 

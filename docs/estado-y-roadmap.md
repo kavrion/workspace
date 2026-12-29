@@ -2,10 +2,10 @@
 
 Última revisión: 2026-12-29. Este documento resume el estado del kernel y del
 workspace. El detalle por subsistema vive en la documentación técnica de cada
-repo, indexada en [`tecnica.md`](tecnica.md). El corte 2026-12-29 está
-commiteado, pusheado a `dev` y mergeado a `main` mediante PR en todos los
-repos del workspace; el árbol está limpio y `origin/main` y `origin/dev`
-coinciden en contenido.
+repo, indexada en [`tecnica.md`](tecnica.md). La pasada actual de
+extracción/neutralización de semántica Linux residual y ampliación del guard
+está commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se
+conservan como referencia histórica.
 
 ## Resumen
 
@@ -20,7 +20,7 @@ coinciden en contenido.
 | ISO | **ISO online de X con live Kavrion real** en `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes, SHA-256 `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`, `SOURCE_DATE_EPOCH=1797724800`): segundo build independiente en `out/kavrion-live-final70/` con el mismo SHA-256 bit a bit; sistema **systemd 263-1** y correcciones del 2026-12-24/25 (PS/2/VGA, SMP >8 vCPU, O_NONBLOCK de consola, branding systemd y consola GOP monocroma a pantalla completa sin franjas, con ANSI/cursor/UTF-8). El live arranca con kernel Kavrion propio mediante ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, sin `linux`/`mkinitcpio-archiso` ni `quiet`; perfiles `profile/` (core) y `profile-full/` (Hyprland), `kavrion_overlay="online"` sin `.xp` ni repo local. Generador `mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (última ejecución de la jornada: 785 passed, 1 failed por el caso 629 preexistente, 0 skipped; no re-ejecutado tras la última oleada); `mkarchiso` queda como legado. Validación libvirt real: `--phase all` (`live`, `auto` core con `X_AUR_TOOLS=0` e `installed`) verde con `repos/tests/qemu/libvirt-live-smoke.py`; branding X + Kavrion y `/proc/version` Kavrion en live e instalado. El ciclo `--phase all` tardó 13 min 25 s y la autoinstalación core ~12 min 20 s (mejora desde ~24 min) tras amortiguar la extracción regular de `xpm` con `BufWriter` de 1 MiB y subir `parallel_downloads` a 32 en el instalador. |
 | Filesystems y datos | ext4 persiste uid/gid/mode/times/nlink, xattrs/ACL/`security.capability`, `mknod`, `fsync`/`sync` reales y `statfs`; driver vfat lectura/escritura (ESP); `devfs` con nodos de bloque escribibles; virtio-blk con flush; `kernel-drivers` aporta ECAM/PCIe, AHCI, xHCI/HID, firmware, r8169, HDA y energía con tests de host; AHCI y PS/2 están cableados en el arranque y el resto queda documentado para integración. |
 | Seguridad y límites | Autorización UID/CAP en señales, reboot, chroot, setpriority y capget remoto; `noexec`/`nodev`/`nosymfollow`, `openat2` con `RESOLVE_*`, `O_NOFOLLOW`, seccomp letal, CSPRNG ChaCha20 con RDRAND/RDSEED; `EFER.NXE`, `CR0.WP`, SMEP/SMAP; COW fork, 2048 procesos, 4096 fds, rutas 4 KiB, argv/envp grandes y tmpfs sin techo de 64 MiB. |
-| Tests de host | Corte 2026-12-29 (extracción de semántica Linux residual y KNA-1 ampliada): `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` = 3006 passed, 0 failed, 1 ignored (reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 = 50 contrato + 723 adaptador, `kernel-boot` 3, `kernel-core` 230 + 5 de arquitectura, `kernel-services` 705, `kernel-fs` 280, `kernel-net` 166, `kernel-gfx` 59 unit + 28 integración, `kernel-drivers` 404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest; aparte, `abi-linux` da 50 tests con `--no-default-features` y `kernel` da 5 con `--features abi-linux`). `cargo fmt --check`, clippy host + bare-metal (default y con `abi-linux`) + UEFI (`--features uefi,abi-linux`) limpios; `cargo xtask uefi --release --offline` OK; UEFI native-only `--features uefi` OK; `repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`); `mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada y su última ejecución dio 785 passed, 1 failed (caso 629 preexistente), 0 skipped. No se ejecutaron smokes QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`. Validación histórica 2026-12-25: 2833 tests (1 ignorado), `kernel-packaging` 252 checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83; libvirt real con `repos/tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
+| Tests de host | Corte 2026-12-29 (extracción/neutralización de semántica Linux residual en core/services/net/fs/gfx/drivers/fd y guard; corte commiteado y pusheado a `dev` (sin merge a `main`)): `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` = 3067 passed, 0 failed, 1 ignored (reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 = 50 contrato + 761 adaptador y 50 standalone, `kernel-boot` 3, `kernel-core` 231 lib + 25 de arquitectura, `kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86 integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest). `cargo fmt --check`, clippy host/bare-metal (default y `abi-linux`)/UEFI (`uefi,abi-linux`) limpios; builds release native-only y UEFI (`--features uefi,abi-linux`) OK; `cargo tree -p kernel` default sin `abi-linux` y con la feature incluyéndolo; `repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`); `repos/tests/userland/build.sh` sin entorno devuelve rc=2 y con `KAVRION_ABI=linux` construye `build/compositor.elf` y `build/initramfs.cpio`. No se ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `xtask image`, `mkxiso` ni `xpm`/`xpkg`/`xpm-aur`; última pasada histórica de `mkxiso`: 785 passed, 1 failed (caso 629 preexistente), 0 skipped. Validación histórica 2026-12-25: 2833 tests (1 ignorado), `kernel-packaging` 252 checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83; libvirt real con `repos/tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local `scripts/ci-release-matrix.sh` pasó en la validación local del 2026-12-20 (16 PASS / 0 FAIL / 7 SKIP: `f6-*`/`mesa`/`wayland` sin rootfs cacheado, `dist`/`secureboot`/`tpm` opt-in). |
 
 Las validaciones QEMU/libvirt/E2E/ISO, `mkxiso` y `xpm`/`xpkg`/`xpm-aur`
@@ -189,9 +189,7 @@ los falsos `POLLNVAL`. Artefactos de esa validación:
   `readlinkat(fd, "", ...)`, locks OFD y `unshare(CLONE_NEWPID)` de
   compatibilidad están cubiertos por tests.
 - `xpm`, `xpkg` y `xpm-aur` viven en repos `kavrion` y `scripts/repos.list`
-  usa `dev` (igual que el resto de checkouts); el corte 2026-12-29 está
-  commiteado, pusheado a `dev` y mergeado a `main` mediante PR en todos los
-  repos del workspace.
+  usa `dev` (igual que el resto de checkouts); la pasada actual está commiteada y pusheada a `dev` (sin merge a `main`).
 
 ### Kernel y hardware
 
@@ -209,10 +207,9 @@ los falsos `POLLNVAL`. Artefactos de esa validación:
 | `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`, `kavrion/mkxiso`, `kavrion/meta` | `dev`; `sync-repos.sh` deja `dev` (`kernel-meta` privado en `.local/kernel-meta`). |
 | `equislinux/*` | Remotos historicos de referencia; no se modifican desde este workspace. |
 
-El corte 2026-12-29 está commiteado, pusheado a `dev` y mergeado a `main`
-mediante PR en todos los repos del workspace; el árbol está limpio y
-`origin/main` y `origin/dev` coinciden en contenido. Los checkouts se dejan en
-`dev` según `scripts/repos.list`. Cada cambio se hace en el repo correspondiente,
+La pasada actual de 2026-12-29 está commiteada y pusheada a `dev` (sin merge a `main`);
+los cortes anteriores permanecen como referencia histórica. Los checkouts se
+dejan en `dev` según `scripts/repos.list`. Cada cambio se hace en el repo correspondiente,
 no desde la raíz del workspace.
 
 ## Actualización histórica 2026-12-27/28 — full ISO Hyprland E2E PASS
@@ -247,127 +244,103 @@ sustituidos por la extracción de semántica Linux residual y la ampliación de
 KNA-1 documentadas en la sección siguiente y en el último corte de
 `HANDOFF.md`.
 
-## Actualización 2026-12-29 — extracción de semántica Linux residual y KNA-1 ampliada (corte actual)
+## Actualización 2026-12-29 — extracción/neutralización de semántica Linux residual y KNA-1 (corte actual)
 
-- **Corte 2026-12-29 commiteado, pusheado a `dev` y mergeado a `main` mediante
-  PR en todos los repos del workspace; árbol limpio y `origin/main` y
-  `origin/dev` coinciden en contenido.** Sobre la base neutral anterior se
-  extraen de `services`, `fs`, `net`, `gfx` y `drivers` la semántica Linux
-  residual y se concentra en `abi-linux`; `kernel-services` queda con 705 tests
-  neutrales, `abi-linux` con 773 (50 contrato + 723 adaptador) y `kavrion-abi`
-  con 33.
-- **Red:** `kernel_net::network` neutral (`IpFamily`, `LinkFlags`, `OperState`,
-  `DeviceType`, `RouteScope`, `RouteProtocol`, `RouteKind`, `RouteTable`,
-  `RouteFlags`, `NeighborState`, `RouteLink/Addr/Entry/Neighbor/Snapshot/
-  Provider`); servicios con `SocketOption*`/`TimestampingFlags`/`DeviceName`,
-  `AuxData`/`ReceivedAux`/`SocketRights` sin `cmsghdr`/`SCM_*`, `ShutdownHow`,
-  `MAX_UNIX_PATH=108`, `MessageSocket`/`MessageProtocol`/`NetlinkOption`;
-  `repos/abi-linux/src/dispatch/net/` aloja `sockopt_uapi.rs`, `cmsg.rs`,
-  `unix_addr.rs`, `netlink_uapi.rs`, `netlink/{wire,generic,uevent,route/**}` y
-  `linux_errno`; se eliminó `src/net/uevent.rs` de `repos/services`;
-  `repos/abi-linux/abi-linux.toml` declara `contract_tests=50`,
-  `adapter_tests=723`. `kernel-net` conserva IPPROTO IANA en cabeceras IPv4 y
-  tablas numéricas rtnetlink privadas en `repos/net/src/netlink/route.rs` (sin
-  API pública) con `repos/net/src/network/convert.rs`.
-- **Input/DRM/display:** `kernel-gfx::input`/`drm` neutrales (`EventType`,
-  `InputEvent` sin layout Linux, `DisplayMode`/`DisplayFormat`/`DumbBuffer`/
-  `PlaneRequest`/`PageFlip`/`BlobData`/`DrmEvent`/`Capability`, `DrmError`);
-  services solo hooks (`InputDeviceOps`/`InputEventCodec`/`DrmIoctlHook`/
-  `DrmEventCodec`); se eliminaron `src/drm/ioctl*` y `src/input/ioctl.rs` de
-  `repos/services`; toda la uAPI Linux en
-  `repos/abi-linux/src/dispatch/io/{drm,input}/**`; HID→evdev Linux en
-  `repos/abi-linux/src/dispatch/io/input/{hid,firmware}.rs`; drivers emiten
-  `InputEvent` neutral y `repos/drivers/src/firmware.rs` expone `FirmwarePaths`
-  neutral inyectable (default sin `/lib/firmware`; política Linux en
-  `abi-linux`). `repos/tests/userland/compositor.rs` aún usa constantes DRM
-  antiguas (fuera de workspace tests).
-- **Proceso/exec/señales/seguridad:** RLIMIT neutral (`Resource`/
-  `ResourceLimit`), Linux `Rlimit`/`RLIMIT_*`/`prlimit64` en `abi-linux`;
-  wait/waitid/wait4 y señales neutrales con hooks;
-  `repos/abi-linux/src/signal_frame.rs`; seccomp BPF en
-  `repos/abi-linux/src/seccomp/`; file caps/securebits/exec privilege en
-  `repos/abi-linux/src/security_uapi/` con
-  `ExecPolicyHook`/`FilePrivilegeReader`; `repos/services/src/vfs/security.rs`
-  por nombre/hook; exec/dynamic neutrales con hooks
-  `ImageFormat`/`AuxvProfile`/`ScriptInvocationHook`; ELF Linux/`PT_INTERP`/
-  auxv/shebang en `repos/abi-linux/src/dispatch/process/exec/` y
-  `repos/abi-linux/src/dispatch/process/exec_format.rs`; `kavrion-abi` solo con
-  tipos neutrales (`Timespec`, escalares, `CLOCK_*`, `PeerCredentials`,
-  flags/handles/ipc/syscall/VM/FS metadata); todos los layouts Linux
-  (`Timeval`/`Itimerval`/`Itimerspec`/`Termios`/`WinSize`/`Rlimit`/
-  `SignalfdSiginfo`/`UtsName`/`SockaddrIn`/`SigEvent`) en
-  `repos/abi-linux/src/structs.rs`; runtime Linux en
-  `repos/abi-linux/src/user_runtime/` (`user-runtime`); `repos/user` nativo
-  KNA-1 sobre `kavrion-abi`.
-- **VFS/montajes/vistas:** `MountFlags` con `NOSYMFOLLOW`; `MountRequest`/
-  `UmountRequest` neutrales; flags Linux de montaje/`fsconfig`/`at` en
-  `repos/abi-linux/src/dispatch/fs/`; `dev_t` neutral en `kernel_fs::vfs` y
-  conversión Linux en `repos/abi-linux/src/dispatch/fs/meta.rs`; vistas
-  `/proc`, `/sys`, cgroup2, `/dev`, `/dev/pts` y `/dev/kmsg` movidas a
-  `repos/abi-linux/src/linux_views/` e instaladas por `linux_views::install()`
-  desde `repos/kernel/src/init.rs`; `kernel-fs` (280 tests) con
-  contenedores/hooks y fallbacks mínimos (`repos/fs/src/sysfs/fallback.rs`,
-  `repos/fs/src/devfs/catalog.rs`); `vfs::init` ya no monta
-  ProcFs/SysFs/DevPtsFs/Cgroup2Fs; tests de vistas (130+) movidos a
-  `abi-linux`.
-- **Consola/PTY/SysV/poll/select/klog/timer:** terminal neutral en
-  `repos/services/src/console/terminal.rs` y termios/ioctls en
-  `repos/abi-linux/src/dispatch/io/console.rs`;
-  `Readiness`/`Interest`/`EpollOp` neutrales y layouts Linux con límite
-  1024/rutas especiales en `repos/abi-linux/src/dispatch/{poll,select}.rs`;
-  SysV IPC neutral en servicios y estado/uAPI en
-  `repos/abi-linux/src/dispatch/sysvipc/`; klog ring neutral y `/dev/kmsg` 1:11
-  en `repos/abi-linux/src/linux_views/kmsg.rs`; timers services en
-  ns/Timespec y marshalling Linux en `repos/abi-linux/src/dispatch/time/`;
-  sockopt timeouts con `Duration` y `timeout_from_timeval`/`to_timeval`;
-  scheduler `NICE_TO_WEIGHT`.
-- **Core/ABI/KNA:** `kernel-core` (230 tests + 5 de arquitectura) con
-  `WriteExecutePolicy::{Strict,AllowUser}` y hooks (`Strict` en nativo,
-  `AllowUser` instalado por `repos/abi-linux/src/linux_entry.rs`; default de
-  librería `AllowUser`), `SyscallEntryLayout`/`RegisterSlot`/`NEUTRAL_FMASK`/
-  `set_entry_layout`, `int 0x80` neutral;
-  `repos/abi-linux/src/linux_entry.rs` con `LINUX_FMASK=0x257fd5`,
-  `LINUX_ENTRY_LAYOUT`, hook int80 e `install`/`uninstall`. `kavrion-abi`
-  ampliado con `Handle`/`Rights`/`ObjectKind`, `IpcHub`,
-  `FileMetadata`/`FsDirEntry`, `VmMapRequest`, `TimerSpec` y features
-  `HANDLES|IPC|EVENT_QUEUE|HANDLE_FS|TIMERS|VM|CONSOLE|TIME`.
-  Dispatcher nativo en `repos/kernel/src/abi.rs` implementa VERSION/EXIT/YIELD/
-  TASK_SELF/CONSOLE_WRITE/TIME_*/HANDLE_*/CHANNEL_*/EVENT_WAIT/VM_*/FS_*/
-  TIMER_*; solo `TASK_SPAWN` queda reservado `NotSupported`. Límites: 32
-  handles/4 canales/8 timers/16 mappings; canales sin transferencia de handles
-  (flags HANDLES/CLOSE -> `NotSupported`); VM anónimo privado W^X/FIXED/LAZY sin
-  SHARED/RESERVE/GUARD ni unmap/protect parciales; FS solo ficheros regulares/
-  directorios, buffers 64 KiB, path 4096, FDs internos ocultos; `EVENT_WAIT`
-  con timer/deadline y polling con `yield_current` (sin cola de espera nativa
-  aún).
-- **Validación 2026-12-29 (local, sin CI remota; corte commiteado, pusheado a
-  `dev` y mergeado a `main` mediante PR):**
+- **Estado del árbol:** pasada actual commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como referencia histórica. Sobre la
+  base neutral previa se extraen/neutralizan restos de semántica Linux en
+  `core`, `services`, `net`, `fs`, `gfx`, `drivers` y `fd` y se concentra la
+  traducción en `abi-linux`. `kernel-services` queda con 703 tests neutrales,
+  `abi-linux` con 811 (50 contrato + 761 adaptador; 50 standalone) y
+  `kavrion-abi` con 33; `kernel-core` queda con 231 tests de lib + 25 de
+  arquitectura y `kernel-fs` con 285.
+- **Core/ABI/KNA:** `repos/core/src/policy.rs` fija
+  `DEFAULT_POLICY = Strict` (solo `abi-linux/src/linux_entry.rs` instala
+  `AllowUser`); `core/src/arch.rs` expone la fachada neutral de arquitectura;
+  la política W^X de VMA usa hooks `process::vma::{set_exec_map_policy,
+  clear_exec_map_policy}`. Se movieron a `abi-linux` la tabla CFS
+  (`dispatch/process/priority.rs`, con niveles/pesos neutrales y
+  `set_priority_weight_hook` en services), máscaras de estado de salida,
+  transiciones de credenciales (`dispatch/cred.rs`), `umask` Linux (`0o022`),
+  modo de inodo socket, layout de arranque/montajes virtuales/hooks,
+  parseo ELF64 (`dispatch/process/exec/linux_elf.rs`, sin
+  `plan_main(&Elf64Header)` en producción), `SealSet`/`SealCodec`,
+  `EventfdFlags`, `NamespaceKind`, ioctls `BLK*`, clasificación de consola y
+  escritura de direcciones pendientes (`set_pending_address_writer`).
+  `kavrion-abi` conserva solo tipos neutrales; los layouts Linux siguen en
+  `repos/abi-linux/src/structs.rs`; `repos/user` es userland nativo KNA-1 y el
+  runtime Linux está en `abi_linux::user_runtime`; el dispatcher nativo
+  implementa VERSION/EXIT/YIELD/TASK_SELF/CONSOLE_WRITE/TIME_*/HANDLE_*/
+  CHANNEL_*/EVENT_WAIT/VM_*/FS_*/TIMER_* y solo `TASK_SPAWN` queda reservado.
+- **Red:** `kernel_net` expone modelo/estado neutral (`network`/`netlink::route`)
+  sin tablas numéricas rtnetlink/IFF ni `network/convert.rs`; la traducción
+  Linux vive en `repos/abi-linux/src/dispatch/net/netlink/route/linux.rs` y
+  `repos/services/src/net/route.rs` convierte semánticamente; se conservan
+  protocolos hardware/IANA por contrato. `kernel-net` tiene 168 tests (82 unit
+  + 86 integración).
+- **FS/vistas:** `sysfs/fallback.rs` queda como raíz neutral vacía y el
+  parser/validación `uevent` Linux está en
+  `repos/abi-linux/src/linux_views/sysfs/uevent.rs`; `devfs/catalog.rs` es
+  fallback vacío/números neutros y el catálogo Linux está en
+  `abi-linux/src/linux_views/devfs`; `9P2000.L` y su tabla de errores quedan
+  aislados como codec en `repos/fs/src/ninep/wire.rs`; `ext4` usa campo de
+  dispositivo neutral y `vfs::device_number` con empaquetado neutral (Linux
+  `encode_linux_dev` en `abi-linux`); tmpfs usa modo raíz neutral `0o755` y el
+  perfil Linux inyecta `mode=1777`; btrfs/procfs/devpts/cgroup2 auditados.
+  Vistas Linux en `repos/abi-linux/src/linux_views/` y tests de vistas
+  movidos; `kernel-fs` 285 tests.
+- **GFX/drivers/firmware:** master/auth DRM está en
+  `repos/abi-linux/src/dispatch/io/drm/master.rs`; los números de nodo DRM
+  (`226/0/128`) se configuran con `io::install_device_policy()` instalado desde
+  `install_kernel_hooks`; `gfx/src/input.rs` deja de contener el keymap
+  ASCII/terminal (movido a `repos/services/src/console/keymap.rs`); firmware
+  tiene default neutral sin raíces y política Linux en `abi-linux`; drivers
+  HID/virtio/PS2 emiten eventos neutrales y se conservan protocolos hardware;
+  `kernel-gfx` 84 tests (59 unit + 25 integración), `kernel-drivers` 404.
+- **Fixtures y guard:** fixtures Linux x86_64 movidos a
+  `repos/tests/userland/linux/` con enlaces simbólicos de scripts en la raíz;
+  `userland/build.sh` gateado (por defecto rc=2 con instrucciones; solo
+  construye con `KAVRION_ABI=linux` o `KAVRION_BUILD_LINUX_FIXTURES=1`), con
+  `compositor.rs` definiendo su uAPI DRM Linux local y compilando en el build
+  explícito. `repos/core/tests/architecture.rs` ampliado a 25 tests: escanea
+  `kernel-services`, valida imports reales y comprueba scheduler CFS, fachada
+  arch, ELF64, DRM master/auth, VFS mount/socket/state, net wire/IFF,
+  sysfs/devfs/uevent, ext4 dev_t, tmpfs mode, 9P, gfx input/DRM, firmware, HID,
+  fixtures gateadas, default `Strict` y hooks de fd/device numbers/direcciones
+  pendientes.
+- **Validación 2026-12-29 (local, commiteada y pusheada a `dev` (sin merge a `main`)):**
   `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` =
-  **3006 passed, 0 failed, 1 ignored** (`kavrion-abi` 33, `abi-native` 3,
-  `abi-linux` 773 = 50 contrato + 723 adaptador, `kernel-boot` 3,
-  `kernel-core` 230 + 5 arquitectura, `kernel-services` 705, `kernel-fs` 280,
-  `kernel-net` 166, `kernel-gfx` 59 unit + 28 integración, `kernel-drivers`
-  404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5,
-  `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest; aparte,
-  `abi-linux` da 50 tests con `--no-default-features` y `kernel` da 5 con
-  `--features abi-linux`). `cargo fmt --check` OK; clippy host/bare-metal
-  (default y `abi-linux`)/UEFI (`uefi,abi-linux`) OK; `cargo xtask uefi
-  --release --offline` OK; UEFI native-only `--features uefi` OK;
-  `repos/packaging/tests/run.sh` OK. No ejecutados: smokes QEMU/libvirt/E2E,
-  build ISO, `mkxiso` (última pasada previa 785/786, caso 629 preexistente),
-  `xpm`/`xpkg`/`xpm-aur`.
-- **Deuda restante honesta:** `TASK_SPAWN`/transferencia de handles IPC/VM
-  shared/reserve/guard/parcial/timers wait-queue pendientes de servicios
-  nativos; `repos/abi-linux/abi-linux.toml` `signed=false` (sin clave del
-  propietario en el workspace); tablas rtnetlink privadas en
-  `repos/net/src/netlink/route.rs`; fallbacks mínimos en
-  `repos/fs/src/sysfs/fallback.rs` y `repos/fs/src/devfs/catalog.rs`;
-  comentarios residuales en `repos/services/src/fd/mount.rs`;
-  `repos/tests/userland/compositor.rs` con constantes DRM antiguas; wrapper
-  `dynamic::plan_main(&Elf64Header)`/`ElfError` en
-  `repos/services/src/dynamic/mod.rs` usado por
-  `repos/abi-linux/src/dispatch/mm.rs`; default `AllowUser` en
-  `repos/core/src/policy.rs`; reloj/timers KNA con polling/yield;
-  `kavrion-abi` aún conserva `Timespec`, escalares y `CLOCK_*`. Pendientes:
-  userland ring 3 nativo completo, revalidación E2E Arch-compat,
-  ARM/aarch64/microkernel, release firmado y hardware físico.
+  **3067 passed, 0 failed, 1 ignored** (`kavrion-abi` 33, `abi-native` 3,
+  `abi-linux` 811 = 50 contrato + 761 adaptador, `kernel-boot` 3,
+  `kernel-core` 231 lib + 25 arquitectura, `kernel-services` 703,
+  `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86 integración,
+  `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404,
+  `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y
+  5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88
+  + 1 doctest; aparte, `abi-linux` da 50 tests con `--no-default-features` y
+  `kernel` da 5 con `--features abi-linux`). `cargo fmt --check` OK; clippy
+  host/bare-metal (default y `abi-linux`)/UEFI (`uefi,abi-linux`) OK; builds
+  release native-only y UEFI (`--features uefi,abi-linux`) OK; `cargo tree -p
+  kernel` default sin `abi-linux` y con la feature incluyéndolo; `bash
+  repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+  `repos/tests/userland/build.sh` sin entorno rc=2 y con `KAVRION_ABI=linux`
+  build y cpio OK. No ejecutados: smokes QEMU/libvirt/E2E, builds de ISO,
+  `xtask image`, `mkxiso` (última pasada previa 785/786, caso 629
+  preexistente), `xpm`/`xpkg`/`xpm-aur`.
+- **Deuda restante honesta:** modelo POSIX de sesión/tty/fork en services
+  (`repos/services/src/process/session.rs:85-170`, `tty.rs:32-118`,
+  `fork.rs:57,280`; `limits.rs` neutral y uAPI/flags/frame/wait codecs en
+  `abi-linux`); DAC chmod/chown en `repos/services/src/vfs/permissions.rs:197-245`;
+  nombres de opciones tmpfs en `repos/services/src/fd/mount.rs:291-333`; rutas
+  de nodo `dri/card0`/`dri/renderD128` en `repos/services/src/drm/mod.rs:47-49,170-178`
+  y formateo sysfs en `services/src/drm/sysfs_hooks.rs`; `ping_group_range` en
+  `repos/services/src/net/icmp_socket.rs:10-75`; nombres/comentarios UTS en
+  `repos/services/src/process/uts.rs`; catálogo devfs Linux solo de
+  test-support en `repos/services/src/vfs/state/test_support.rs`;
+  `repos/fs/src/ninep/wire.rs:5` conserva la tabla de errores 9P2000.L como
+  contrato documentado; comentarios sobre vistas Linux en `repos/fs/src/lib.rs`
+  y `sysfs/{input,net,drm_connectors}.rs`, y comentario `/dev/ttyS0` en
+  `fd/ops/meta.rs:398`; `repos/abi-linux/abi-linux.toml:26` `signed=false`;
+  `TASK_SPAWN` reservado (`repos/abi/src/syscall.rs:92`,
+  `repos/kernel/src/abi.rs:150`); timers/yield KNA con polling; userland ring3
+  nativo completo, ARM/aarch64/microkernel, release firmado y hardware físico
+  pendientes; revalidación E2E Arch-compat sin ejecutar en esta pasada.
