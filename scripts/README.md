@@ -66,8 +66,11 @@ detalle de pasos, fixtures y variables de la validación local está en
 [`../repos/tests/ci/README.md`](../repos/tests/ci/README.md).
 
 Validación local de referencia (2026-12-29, extracción de semántica Linux
-residual y KNA-1 ampliada): workspace **3006 tests** (0 failed, 1 ignored);
-`repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+residual y KNA-1 ampliada): el corte está commiteado, pusheado a `dev` y
+mergeado a `main` mediante PR en todos los repos del workspace (árbol limpio y
+`origin/main` y `origin/dev` coinciden en contenido); workspace **3006 tests**
+(0 failed, 1 ignored); `repos/packaging/tests/run.sh` OK
+(`kernel-packaging: ok`);
 `cargo xtask uefi --release --offline` y UEFI native-only `--features uefi` OK;
 `mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada (última
 ejecución: 785 passed, 1 failed por caso 629 preexistente, 0 skipped); no se
