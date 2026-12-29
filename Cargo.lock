@@ -3,6 +3,24 @@
 version = 4
 
 [[package]]
+name = "abi-linux"
+version = "0.1.0"
+dependencies = [
+ "kavrion-abi",
+ "kernel-boot",
+ "kernel-core",
+ "kernel-libs",
+ "kernel-services",
+]
+
+[[package]]
+name = "abi-native"
+version = "0.1.0"
+dependencies = [
+ "kavrion-abi",
+]
+
+[[package]]
 name = "bit_field"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -23,24 +41,22 @@ name = "free-list-alloc"
 version = "0.1.0"
 
 [[package]]
+name = "kavrion-abi"
+version = "0.1.0"
+
+[[package]]
 name = "kernel"
 version = "0.1.0"
 dependencies = [
+ "abi-linux",
+ "abi-native",
  "free-list-alloc",
- "kernel-abi",
+ "kavrion-abi",
  "kernel-boot",
  "kernel-core",
- "kernel-drivers",
- "kernel-fs",
- "kernel-gfx",
- "kernel-libs",
- "kernel-net",
+ "kernel-services",
  "uefi",
 ]
-
-[[package]]
-name = "kernel-abi"
-version = "0.1.0"
 
 [[package]]
 name = "kernel-boot"
@@ -50,7 +66,7 @@ version = "0.1.0"
 name = "kernel-core"
 version = "0.1.0"
 dependencies = [
- "kernel-abi",
+ "kavrion-abi",
  "kernel-boot",
  "kma",
 ]
@@ -59,8 +75,8 @@ dependencies = [
 name = "kernel-drivers"
 version = "0.1.0"
 dependencies = [
- "kernel-abi",
  "kernel-core",
+ "kernel-gfx",
 ]
 
 [[package]]
@@ -68,7 +84,7 @@ name = "kernel-fs"
 version = "0.1.0"
 dependencies = [
  "ext4-ro",
- "kernel-abi",
+ "kavrion-abi",
  "kernel-core",
 ]
 
@@ -84,8 +100,22 @@ version = "0.1.0"
 name = "kernel-net"
 version = "0.1.0"
 dependencies = [
- "kernel-abi",
+ "kavrion-abi",
  "kernel-core",
+]
+
+[[package]]
+name = "kernel-services"
+version = "0.1.0"
+dependencies = [
+ "kavrion-abi",
+ "kernel-boot",
+ "kernel-core",
+ "kernel-drivers",
+ "kernel-fs",
+ "kernel-gfx",
+ "kernel-libs",
+ "kernel-net",
 ]
 
 [[package]]
@@ -99,7 +129,7 @@ dependencies = [
 name = "kernel-user"
 version = "0.1.0"
 dependencies = [
- "kernel-abi",
+ "kavrion-abi",
 ]
 
 [[package]]

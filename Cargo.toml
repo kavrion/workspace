@@ -1,23 +1,26 @@
 [workspace]
 resolver = "2"
 members = [
-  "repos/kernel-abi",
-  "repos/kernel-boot",
-  "repos/kernel-core",
+  "repos/abi",
+  "repos/abi-linux",
+  "repos/abi-native",
+  "repos/boot",
+  "repos/core",
+  "repos/services",
   "repos/kernel",
-  "repos/kernel-fs",
-  "repos/kernel-net",
-  "repos/kernel-drivers",
-  "repos/kernel-gfx",
-  "repos/kernel-libs",
-  "repos/kernel-user",
-  "repos/kernel-tools",
+  "repos/fs",
+  "repos/net",
+  "repos/drivers",
+  "repos/gfx",
+  "repos/libs",
+  "repos/user",
+  "repos/tools",
   "libs/ext4-ro",
   "libs/free-list-alloc",
-  "repos/kernel-libs/kma",
+  "repos/libs/kma",
 ]
 # Packaging and e2e tests are repos without Cargo manifests.
-exclude = ["repos/kernel-packaging", "repos/kernel-tests", "repos/xpm", "repos/xpkg"]
+exclude = ["repos/packaging", "repos/tests", "repos/xpm", "repos/xpkg"]
 
 [profile.release]
 panic = "abort"

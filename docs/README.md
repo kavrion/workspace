@@ -28,7 +28,7 @@ cancela/aborta de forma segura ante cancel/EOF, registra en
 `/tmp/kavrion-install.log`, soporta autoinstalación `cidata` y deja shell
 autologueada con `xpm`/`xpm-aur` al salir. El generador y los perfiles ISO
 oficiales viven en `mkxiso` (`profile/` online y `profile-full/` Hyprland);
-`repos/kernel-packaging/iso` es legado. La ISO final vigente es
+`repos/packaging/iso` es legado. La ISO final vigente es
 `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes,
 SHA-256
 `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
@@ -37,7 +37,7 @@ independiente en `out/kavrion-live-final70/` con el mismo SHA-256; incluye syste
 con el kernel Kavrion real (ISO9660 + SquashFS + loop + overlay, UEFI
 systemd-boot, sin kernel Arch ni `quiet`), muestra el branding X + Kavrion y
 está validado en libvirt fases `live`, `auto` (core) e `installed` mediante
-`repos/kernel-tests/qemu/libvirt-live-smoke.py`; el ciclo completo `--phase all`
+`repos/tests/qemu/libvirt-live-smoke.py`; el ciclo completo `--phase all`
 tardó ~13 min 25 s en la VM de 14 GiB/4 vCPU, frente a ~23 min 55 s de la
 referencia anterior, tras amortiguar la extracción regular de `xpm` con
 `BufWriter` de 1 MiB, subir `parallel_downloads` a 32 en el instalador y
@@ -65,6 +65,108 @@ pendientes (release firmado y hardware físico) están en
 [`estado-y-roadmap.md`](estado-y-roadmap.md). Sin CI remoto: la validación es
 local.
 
+Refactor ABI Fase 2/3, extracción de semántica Linux residual y KNA-1 ampliada
+(2026-12-29): el workspace queda con 16 repositorios de componentes en `repos/`;
+los repositorios se renombraron sin el prefijo `kernel-` (`repos/abi`,
+`repos/boot`, `repos/core`, `repos/drivers`, `repos/fs`, `repos/gfx`,
+`repos/libs`, `repos/net`, `repos/packaging`, `repos/tests`, `repos/tools` y
+`repos/user`; los packages `kernel-*` conservan su nombre) y se añadieron
+`repos/abi-linux`, `repos/abi-native` y `repos/services`. Los cambios de esta
+oleada están en el árbol de trabajo sobre la rama `dev` de cada repo, sin
+commits/pushes nuevos.
+
+`repos/services` (`kernel-services`, 705 tests) concentra los servicios
+neutrales (procesos, fd, VFS, consola, red, DRM, input, almacenamiento,
+drivers, init, `user_mem`, `console_io`, `timer`, `poll_support`, `select`,
+`sysvipc`, etc.) sin depender de capas ABI ni de semántica Linux de red,
+DRM/input, proceso/exec/señales, vistas, consola/termios, SysV IPC, poll/select
+ni klog. Las APIs neutrales nuevas incluyen `kernel_net::network`
+(`IpFamily`, `LinkFlags`, `OperState`, `RouteLink/Addr/Entry/Neighbor/Snapshot/
+Provider`...), `SocketOption*`/`AuxData`/`SocketRights`/`ShutdownHow`/
+`MessageSocket`/`NetlinkOption`, `kernel_gfx::{input,drm}` (`EventType`,
+InputEvent neutral sin layout Linux, `DisplayMode`/`DisplayFormat`/`DumbBuffer`/
+`PlaneRequest`/`PageFlip`/`BlobData`/`DrmEvent`/`DrmError` neutrales), RLIMIT
+neutral (`Resource`/`ResourceLimit`), wait neutral (`WaitSelector`/`WaitOptions`/
+`Wait4Options`/`ProcessExitStatus`/`WaitEventKind`), señales neutrales
+(`SignalOrigin`/`MaskOperation`/`TimerNotification`/`SignalDelivery`), terminal
+neutral (`TerminalConfig`/`ControlChar(s)`/`WindowSize`/`FlushQueue`),
+poll/select neutrales (`Readiness`/`Interest`/`EpollOp`), SysV IPC solo tipos/
+hooks y klog ring neutral (`LogRecord`). Los frames de syscalls bloqueadas
+escriben estados neutrales `KvError::as_status()`; el hook `AbiResultEncoder`
+(`process::result`) los traduce a `-errno` solo para `AbiId::LINUX` con feature
+`abi-linux` (`kernel/src/abi.rs::encode_result`). Seccomp BPF, el codec Linux
+del frame de señal (`signal_frame.rs`), file caps/securebits/exec privilege
+(`security_uapi/`), el formato de ejecución Linux (`dispatch/process/exec/`),
+el compilado de vistas Linux y toda la uAPI de red/DRM/input/montajes/console/
+SysV/poll/select/klog viven en `repos/abi-linux`; los hooks se instalan con
+`abi_linux::dispatch::install_kernel_hooks()` y las vistas con
+`abi_linux::linux_views::install()` en `init.rs` del perfil Arch-compat. La
+feature `test-support` de `kernel-services` expone helpers de prueba con
+`cfg(any(test, feature = "test-support"))`; `abi-linux` la usa como
+dev-dependency y hace `pub use kernel_services`. La personalidad ABI del proceso
+se cachea en `CURRENT_ABI: AtomicU16` (`process/table.rs`,
+`publish_current_abi`), por lo que `current_abi_id()` no toma `PROCESSES` en
+cada syscall; `dispatch_current` hace match directo sin trait object.
+
+`repos/abi` (`kavrion-abi`, 33 tests) conserva el contrato neutral KNA-1 con
+`Timespec`, escalares, `CLOCK_*`, flags/mount/caps/identidad/error/handles/IPC/
+syscall y metadata VM/FS; `Timeval`, `Itimerval`, `Itimerspec`, `Termios`,
+`WinSize`, `Rlimit`, `SignalfdSiginfo`, `UtsName`, `SockaddrIn` y `SigEvent` ya
+no están aquí, viven en `repos/abi-linux/src/structs.rs`. `repos/abi-native`
+tiene 3 tests; `repos/abi-linux` tiene 773 tests con `kernel-adapter` (50 de
+contrato + 723 de adaptador) y 50 standalone, y su manifiesto declara
+`contract_tests=50`, `adapter_tests=723`. El build por defecto de `kernel` es
+native-only (`cargo tree -p kernel` no incluye `abi-linux`, 5 tests) y con
+`--features abi-linux` también 5 tests; su dispatcher nativo KNA-1 implementa
+VERSION/EXIT/YIELD/TASK_SELF/CONSOLE_WRITE/TIME_*/HANDLE_*/CHANNEL_*/
+EVENT_WAIT/VM_*/FS_*/TIMER_* y solo `TASK_SPAWN` queda reservado
+(`NotSupported`). `repos/user` (`kernel-user`, 22 tests) es ahora userland
+nativo KNA-1 mínimo sobre `kavrion-abi`; el runtime Linux se movió a
+`abi_linux::user_runtime` (feature `user-runtime`). `kernel-fs` (280 tests)
+queda con contenedores VFS neutrales, hooks y fallbacks mínimos
+(`sysfs/fallback.rs`, `devfs/catalog.rs`); las vistas Linux `/proc`, `/sys`,
+cgroup2, `/dev`, `/dev/pts` y `/dev/kmsg` viven en
+`abi-linux/src/linux_views/`. `repos/core` (`kernel-core`, 230 tests + 5 de
+arquitectura) tiene `WriteExecutePolicy::{Strict,AllowUser}` (nativo instala
+`Strict`; default de librería `AllowUser` por tests), `SyscallEntryLayout`
+configurable (`NEUTRAL_FMASK`, `set_entry_layout`) y `int 0x80` neutral con
+hook/fallback `NotSupported`; `abi-linux/src/linux_entry.rs` instala
+`LINUX_FMASK=0x257fd5`, `LINUX_ENTRY_LAYOUT`, hook int80 y `AllowUser`.
+`repos/tests/userland/compositor.rs` aún usa constantes DRM antiguas (fixture
+fuera de los tests del workspace, pendiente de actualizar).
+
+Deuda restante honesta: `TASK_SPAWN`, transferencia de handles IPC, VM
+shared/reserve/guard/parcial y timers con wait-queue nativa siguen pendientes de
+servicios nativos; `abi-linux.toml` mantiene `signed = false` (no hay clave del
+propietario en el workspace); `kernel-net` conserva tablas numéricas rtnetlink
+privadas en `netlink/route.rs` (API pública neutral ya separada) y
+`network/convert.rs` traduce; `kernel-fs/src/sysfs/fallback.rs` y
+`devfs/catalog.rs` conservan catálogo mínimo neutral para tests nativos;
+`services/src/fd/mount.rs` y comentarios residuales; el wrapper
+`dynamic::plan_main(&Elf64Header)`/`ElfError` en services lo usa
+`abi-linux/dispatch/mm.rs`; `core/policy.rs` mantiene `AllowUser` como default
+de librería (el kernel nativo instala `Strict` al arrancar); reloj/timers KNA
+usan polling/yield. Siguen pendientes el userland ring 3 nativo completo, la
+revalidación E2E Arch-compat, ARM/aarch64/microkernel, release firmado y
+hardware físico.
+
+Validación del corte (2026-12-29): `cargo test --workspace --offline
+--no-fail-fast -- --test-threads=1` dio 3006 passed, 0 failed y 1 ignored
+(reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 = 50 contrato +
+723 adaptador, `kernel-core` 230 + 5 de arquitectura, `kernel-services` 705,
+`kernel-fs` 280, `kernel-net` 166, `kernel-gfx` 59 unit + 28 integración,
+`kernel-drivers` 404, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 por
+defecto y 5 con `abi-linux`). `cargo fmt --check`, clippy host
+(`--workspace --all-targets --offline -- -D warnings`), clippy bare-metal
+(default y con `abi-linux`) y clippy UEFI (`--features uefi,abi-linux --bin
+kernel-uefi`) pasaron sin avisos; `cargo xtask uefi --release --offline` OK
+(compila abi-linux+services+kernel); UEFI native-only `--features uefi` OK;
+`repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+`mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada; su última
+ejecución dio 785 passed, 1 failed (caso 629 preexistente), 0 skipped. No se
+ejecutaron smokes QEMU/libvirt/E2E, builds de ISO ni
+`xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
+
 ## Necesitas / empieza por
 
 | Necesitas | Empieza por | Después |
@@ -72,10 +174,10 @@ local.
 | Entender qué compone el workspace | [`proposito-y-alcance.md`](proposito-y-alcance.md) | [`estructura.md`](estructura.md) |
 | Clonar o actualizar los repos | [`../scripts/README.md`](../scripts/README.md) | [`build-y-pruebas.md`](build-y-pruebas.md) |
 | Preparar toolchain y compilación offline | [`entorno-y-toolchain.md`](entorno-y-toolchain.md) | [`build-y-pruebas.md`](build-y-pruebas.md) |
-| Compilar, testear y arrancar en QEMU | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/kernel-tests/qemu/README.md`](../repos/kernel-tests/qemu/README.md) |
+| Compilar, testear y arrancar en QEMU | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/tests/qemu/README.md`](../repos/tests/qemu/README.md) |
 | Ver estado y pendientes | [`estado-y-roadmap.md`](estado-y-roadmap.md) | [`tecnica.md`](tecnica.md) |
 | Integrar `xpm` o `xpkg` | [`build-y-pruebas.md`](build-y-pruebas.md) | [`../repos/xpm/docs/README.md`](../repos/xpm/docs/README.md) |
-| Empaquetar, instalar o construir ISO | [`build-y-pruebas.md`](build-y-pruebas.md) y [`../mkxiso/README.md`](../mkxiso/README.md) | [`../repos/kernel-packaging/docs/instalador-y-iso.md`](../repos/kernel-packaging/docs/instalador-y-iso.md) (perfil `iso/` legado) y [`../repos/kernel-packaging/docs/build-e-instalacion.md`](../repos/kernel-packaging/docs/build-e-instalacion.md) |
+| Empaquetar, instalar o construir ISO | [`build-y-pruebas.md`](build-y-pruebas.md) y [`../mkxiso/README.md`](../mkxiso/README.md) | [`../repos/packaging/docs/instalador-y-iso.md`](../repos/packaging/docs/instalador-y-iso.md) (perfil `iso/` legado) y [`../repos/packaging/docs/build-e-instalacion.md`](../repos/packaging/docs/build-e-instalacion.md) |
 | Actualizar dependencias externas | [`../vendor/docs/actualizacion.md`](../vendor/docs/actualizacion.md) | [`../vendor/docs/README.md`](../vendor/docs/README.md) |
 | Distribuir o revisar la licencia | [`licencia.md`](licencia.md) | [`../LICENSE`](../LICENSE) |
 
@@ -96,8 +198,10 @@ local.
 | [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización, `repo-cargo`, ISO online y matriz de release para `xpm`/`xpkg`/`xpm-aur`. | Al ejecutar scripts del workspace. |
 
 Los enlaces a `repos/`, `libs/`, `vendor/` y `mkxiso/` resuelven después de
-ejecutar `./scripts/sync-repos.sh`. `kernel-meta` es un repo privado
-(`kavrion/kernel-meta`) y puede omitirse con aviso si no hay credenciales.
+ejecutar `./scripts/sync-repos.sh` (`scripts/repos.list` usa la rama `dev` y
+las rutas nuevas de `repos/abi`, `repos/abi-linux` y `repos/abi-native`, entre
+otras). `kernel-meta` es un repo privado (`kavrion/meta`) en
+`.local/kernel-meta` y puede omitirse con aviso si no hay credenciales.
 
 ## Convenciones
 

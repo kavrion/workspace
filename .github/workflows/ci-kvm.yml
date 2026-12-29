@@ -154,11 +154,11 @@ jobs:
         run: |
           rm -rf "$CI_LOG_DIR"
           mkdir -p "$CI_LOG_DIR"
-          if [ -f repos/kernel-tests/userland/build/busybox ]; then
+          if [ -f repos/tests/userland/build/busybox ]; then
             echo "busybox fixture already present"
           elif command -v busybox >/dev/null 2>&1; then
-            mkdir -p repos/kernel-tests/userland/build
-            install -m 0755 "$(command -v busybox)" repos/kernel-tests/userland/build/busybox
+            mkdir -p repos/tests/userland/build
+            install -m 0755 "$(command -v busybox)" repos/tests/userland/build/busybox
           else
             echo "::warning::busybox fixture not available; busybox-based smokes will skip"
           fi
@@ -181,7 +181,7 @@ jobs:
       - name: Build release image
         run: |
           source scripts/env.sh
-          rm -f repos/kernel-tests/userland/build/initramfs.cpio
+          rm -f repos/tests/userland/build/initramfs.cpio
           cargo xtask image --release --offline
           test -f esp/EFI/BOOT/BOOTX64.EFI
           test -f esp/EFI/BOOT/initramfs.cpio
@@ -208,7 +208,7 @@ jobs:
           case "${SKIP_ROOTFS:-false}" in
             true|True|TRUE|1|yes) echo "::warning::F6 container smoke skipped (skip_rootfs)"; exit 0 ;;
           esac
-          script=repos/kernel-tests/qemu/f6-rootfs-smoke.py
+          script=repos/tests/qemu/f6-rootfs-smoke.py
           rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
           if [ ! -f "$rootfs" ]; then
             echo "::warning::F6 container smoke skipped: $rootfs not provisioned"
@@ -231,7 +231,7 @@ jobs:
           case "${SKIP_ROOTFS:-false}" in
             true|True|TRUE|1|yes) echo "::warning::F6 serial login smoke skipped (skip_rootfs)"; exit 0 ;;
           esac
-          script=repos/kernel-tests/qemu/f6-rootfs-smoke.py
+          script=repos/tests/qemu/f6-rootfs-smoke.py
           rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
           if [ ! -f "$rootfs" ]; then
             echo "::warning::F6 serial login smoke skipped: $rootfs not provisioned"
@@ -255,7 +255,7 @@ jobs:
           case "${SKIP_ROOTFS:-false}" in
             true|True|TRUE|1|yes) echo "::warning::mesa smoke skipped (skip_rootfs)"; exit 0 ;;
           esac
-          script=repos/kernel-tests/qemu/mesa-smoke.py
+          script=repos/tests/qemu/mesa-smoke.py
           rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
           if [ ! -f "$rootfs" ] || [ ! -f "$script" ]; then
             echo "::warning::mesa smoke skipped: $rootfs or $script missing"
@@ -274,7 +274,7 @@ jobs:
           case "${SKIP_ROOTFS:-false}" in
             true|True|TRUE|1|yes) echo "::warning::wayland smoke skipped (skip_rootfs)"; exit 0 ;;
           esac
-          script=repos/kernel-tests/qemu/wayland-smoke.py
+          script=repos/tests/qemu/wayland-smoke.py
           rootfs="${ROOTFS_IMG:-cache/f6/arch-rootfs.img}"
           if [ ! -f "$rootfs" ] || [ ! -f "$script" ]; then
             echo "::warning::wayland smoke skipped: $rootfs or $script missing"
@@ -290,7 +290,7 @@ jobs:
         if: ${{ env.FULL_MATRIX != 'true' }}
         continue-on-error: true
         run: |
-          script=repos/kernel-tests/qemu/secureboot-smoke.py
+          script=repos/tests/qemu/secureboot-smoke.py
           if [ ! -f "$script" ]; then
             echo "::warning::secureboot smoke skipped: $script missing"
             exit 0
@@ -353,7 +353,7 @@ jobs:
         if: ${{ env.FULL_MATRIX != 'true' }}
         continue-on-error: true
         run: |
-          script=repos/kernel-tests/qemu/tpm-smoke.py
+          script=repos/tests/qemu/tpm-smoke.py
           if [ ! -f "$script" ]; then
             echo "::warning::tpm smoke skipped: $script missing"
             exit 0

@@ -156,10 +156,10 @@ run_step test-workspace cargo test --workspace --offline -- --test-threads=1
 
 # --- Packaging, tools and ISO builder ----------------------------------------
 
-if [[ -f repos/kernel-packaging/tests/run.sh ]]; then
-  run_step kernel-packaging-tests bash repos/kernel-packaging/tests/run.sh
+if [[ -f repos/packaging/tests/run.sh ]]; then
+  run_step kernel-packaging-tests bash repos/packaging/tests/run.sh
 else
-  record kernel-packaging-tests SKIP "repos/kernel-packaging/tests/run.sh missing"
+  record kernel-packaging-tests SKIP "repos/packaging/tests/run.sh missing"
 fi
 
 if [[ -f repos/xpm/Cargo.toml ]] && [[ -x scripts/repo-cargo.sh ]]; then
@@ -187,7 +187,7 @@ else
 fi
 
 run_step clippy-uefi \
-  cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi \
+  cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi,abi-linux \
   --bin kernel-uefi --offline -- -D warnings
 run_step image-release cargo xtask image --release --offline
 image_status="${step_status[${#step_status[@]}-1]}"
@@ -260,18 +260,18 @@ run_tcg_smoke() {
 }
 
 if [[ "$setup_ok" == "1" ]]; then
-  run_tcg_smoke poll repos/kernel-tests/qemu/poll-smoke.py "$TIMEOUT"
-  run_tcg_smoke filemap repos/kernel-tests/qemu/filemap-smoke.py "$TIMEOUT"
+  run_tcg_smoke poll repos/tests/qemu/poll-smoke.py "$TIMEOUT"
+  run_tcg_smoke filemap repos/tests/qemu/filemap-smoke.py "$TIMEOUT"
 
   if has_closure; then
-    run_tcg_smoke pty repos/kernel-tests/qemu/pty-smoke.py "$TIMEOUT"
-    run_tcg_smoke ptyjob repos/kernel-tests/qemu/ptyjob-smoke.py "$TIMEOUT"
+    run_tcg_smoke pty repos/tests/qemu/pty-smoke.py "$TIMEOUT"
+    run_tcg_smoke ptyjob repos/tests/qemu/ptyjob-smoke.py "$TIMEOUT"
   else
     record pty SKIP "dynamic closure missing in initramfs (cache/rootfs)"
     record ptyjob SKIP "dynamic closure missing in initramfs (cache/rootfs)"
   fi
 
-  if [[ -f repos/kernel-tests/qemu/matrix-smoke.sh ]]; then
+  if [[ -f repos/tests/qemu/matrix-smoke.sh ]]; then
     matrix_args=(SCREENSHOT="$SCREENSHOT" KVM=0 TIMEOUT="$TIMEOUT" SERIAL_LOG="$log_dir/matrix-tcg.serial.log")
     if [[ "$FULL" == "1" ]]; then
       matrix_args+=(SMP=1 KMA=1 NVME=1 XHCI=1 E1000E=1 IOMMU=1 IOMMU_IR=1 AML=1)
@@ -292,7 +292,7 @@ if [[ "$setup_ok" == "1" ]]; then
       matrix_args+=(GPG=0 TLS=0)
     fi
     run_step matrix-tcg env "${matrix_args[@]}" \
-      bash repos/kernel-tests/qemu/matrix-smoke.sh esp
+      bash repos/tests/qemu/matrix-smoke.sh esp
     if [[ -d "$root/target/kernel-tests" ]]; then
       mkdir -p "$log_dir/matrix-kernel-tests"
       cp -f "$root/target/kernel-tests/"*.log "$log_dir/matrix-kernel-tests/" 2>/dev/null || true
@@ -332,7 +332,7 @@ if [[ "$kvm_ready" == "1" ]]; then
     done
   else
     if [[ "$setup_ok" == "1" ]]; then
-      f6_script="$root/repos/kernel-tests/qemu/f6-rootfs-smoke.py"
+      f6_script="$root/repos/tests/qemu/f6-rootfs-smoke.py"
       if [[ -f "$f6_script" ]]; then
         run_step f6-container env F6_SYSTEMD=1 ROOTFS_BUS="$ROOTFS_BUS" \
           ROOTFS_IMG="$rootfs_img" TIMEOUT="$KVM_TIMEOUT" ACCEL=kvm \
@@ -347,7 +347,7 @@ if [[ "$kvm_ready" == "1" ]]; then
         record f6-login SKIP "f6-rootfs-smoke.py missing"
       fi
 
-      mesa_script="$root/repos/kernel-tests/qemu/mesa-smoke.py"
+      mesa_script="$root/repos/tests/qemu/mesa-smoke.py"
       if [[ -f "$mesa_script" ]]; then
         run_step mesa env ROOTFS_BUS="$ROOTFS_BUS" ROOTFS_IMG="$rootfs_img" \
           TIMEOUT="$MESA_TIMEOUT" ACCEL=kvm \
@@ -357,7 +357,7 @@ if [[ "$kvm_ready" == "1" ]]; then
         record mesa SKIP "mesa-smoke.py missing"
       fi
 
-      wayland_script="$root/repos/kernel-tests/qemu/wayland-smoke.py"
+      wayland_script="$root/repos/tests/qemu/wayland-smoke.py"
       if [[ -f "$wayland_script" ]]; then
         run_step wayland env ROOTFS_BUS="$ROOTFS_BUS" ROOTFS_IMG="$rootfs_img" \
           TIMEOUT="$WAYLAND_TIMEOUT" ACCEL=kvm \
@@ -374,7 +374,7 @@ if [[ "$kvm_ready" == "1" ]]; then
   fi
 
   if [[ "$SECUREBOOT" == "1" ]]; then
-    sb_script="$root/repos/kernel-tests/qemu/secureboot-smoke.py"
+    sb_script="$root/repos/tests/qemu/secureboot-smoke.py"
     sb_code="${SECBOOT_OVMF_CODE:-}"
     if [[ -z "$sb_code" ]]; then
       for candidate in \
@@ -415,7 +415,7 @@ if [[ "$kvm_ready" == "1" ]]; then
   fi
 
   if [[ "$TPM" == "1" ]]; then
-    tpm_script="$root/repos/kernel-tests/qemu/tpm-smoke.py"
+    tpm_script="$root/repos/tests/qemu/tpm-smoke.py"
     swtpm_bin="${SWTPM:-}"
     if [[ -n "$swtpm_bin" ]]; then
       if ! command -v "$swtpm_bin" >/dev/null 2>&1 && [[ ! -x "$swtpm_bin" ]]; then
