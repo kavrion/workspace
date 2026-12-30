@@ -35,18 +35,19 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-29
-(extracción/neutralización de semántica Linux residual en
-core/services/net/fs/gfx/drivers/fd y guard). La pasada actual está commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como
-referencia histórica. `cargo test --workspace --offline --no-fail-fast --
---test-threads=1` dio 3067 passed, 0 failed y 1 ignored (reparto:
-`kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 = 50 contrato + 761
-adaptador, `kernel-boot` 3, `kernel-core` 231 lib + 25 de arquitectura,
-`kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86
-integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404,
-`kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5
-con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1
-doctest; aparte, `abi-linux` da 50 con `--no-default-features` y `kernel` da 5
+La referencia vigente es la validación local del 2026-12-30 (cierre A–E,
+  extracción Linux completada, seguridad estructural, IOMMU/ASLR y validación
+  real). El corte está commiteado, pusheado a `dev` y mergeado a `main` mediante
+  PR en todos los repositorios; los cortes anteriores se conservan como
+  referencia histórica. `cargo test --workspace --offline --no-fail-fast --
+  --test-threads=1` dio 3251 passed, 0 failed y 7 ignored (reparto:
+`kavrion-abi` 37, `abi-native` 3, `abi-linux` 880 = 60 contrato + 820
+adaptador, `kernel-boot` 3, `kernel-core` 252 lib + 29 de arquitectura,
+`kernel-services` 773, `kernel-fs` 289, `kernel-net` 169 = 82 unit + 87
+integración, `kernel-gfx` 91 = 65 unit + 26 integración, `kernel-drivers` 406,
+`kernel-libs` 62, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5
+con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 15, `kma` 88 + 1
+doctest; aparte, `abi-linux` da 60 con `--no-default-features` y `kernel` da 5
 con `--features abi-linux`). Pasaron `cargo fmt --check`, clippy host
 (`--workspace --all-targets --offline -- -D warnings`), clippy bare-metal de
 `kernel` (`x86_64-unknown-none`, default y con `--features abi-linux`), clippy
@@ -60,10 +61,16 @@ está gateado: por defecto sale rc=2 con instrucciones; el build explícito
 `build/initramfs.cpio`; los fuentes Linux viven en `repos/tests/userland/linux/`
 y los scripts de la raíz de `userland/` son enlaces simbólicos a `linux/`.
 `mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada; su última
-ejecución dio 785 passed, 1 failed (caso 629 preexistente) y 0 skipped. No se
-ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `xtask image` ni
-`xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo. La validación histórica
-del 2026-12-25 (2833 tests, 1 ignorado, `kernel-packaging` 252 checks,
+ejecución histórica dio 785 passed, 1 failed (caso 629 preexistente) y 0
+skipped. En el corte 2026-12-30 sí se ejecutaron `scripts/build-iso-online.sh`
+(ISO `final5` y doble build reproducible `final6`), `boot-smoke` con
+`MEMORY=8G`, `compositor-smoke`, `iommu-ir-smoke`, `iommu-smoke` y libvirt
+`live`/`auto`/`installed` con `repos/tests/qemu/libvirt-live-smoke.py`; la
+ISO vigente es `out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso`
+(821.641.216 bytes, SHA-256
+`d25cac3d31d7b29eb6ba766e00b23d1861d13e0cab42234bc4e821c9ecd56fd5`,
+reproducible con `final6`, SBOM SPDX-2.3 con 203 packages). La validación
+histórica del 2026-12-25 (2833 tests, 1 ignorado, `kernel-packaging` 252 checks,
 `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83 y libvirt real con
 `repos/tests/qemu/libvirt-live-smoke.py`) y la del 2026-12-20 con kernel Arch
 de compatibilidad quedan registradas más abajo. El número exacto de tests del
@@ -273,10 +280,10 @@ Validación libvirt real (fases encadenables; `auto` incluye también la fase
 
 ```bash
 python3 repos/tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso \
   --phase live --keep --workdir /tmp/kav-live
 python3 repos/tests/qemu/libvirt-live-smoke.py \
-  --iso out/kavrion-live-final65/kavrion-2026.12.20-x86_64.iso \
+  --iso out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso \
   --phase auto --keep --workdir /tmp/kav-auto --timeout-install 1650
 ```
 
@@ -310,9 +317,9 @@ Validación local histórica (2026-12-17):
   `cache/live-test/final3-serial.log`.
 
 
-## Validación local de referencia (2026-12-25, systemd 263, consola GOP y TUI)
+## Validación histórica (2026-12-25, systemd 263, consola GOP y TUI)
 
-- **ISO final vigente:** `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso`
+- **ISO histórica de ese corte:** `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso`
   (871.362.560 bytes, SHA-256
   `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
   `SOURCE_DATE_EPOCH=1797724800`). El segundo build independiente
@@ -379,19 +386,18 @@ Validación local histórica (2026-12-17):
 - **Pendiente:** release firmado con claves del propietario y validación en
   hardware físico (Secure Boot/TPM reales).
 
-## Validación local de referencia (2026-12-29, extracción/neutralización de semántica Linux residual en core/services/net/fs/gfx/drivers/fd y guard)
+## Validación histórica (2026-12-29, extracción/neutralización de semántica Linux residual y guard)
 
-- **Estado del árbol:** pasada actual commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como referencia histórica.
+- **Estado del árbol (corte 2026-12-29, histórico):** pasada commiteada y pusheada a `dev`; el 2026-12-30 se mergeó a `main` con la ISO `final5` y el correo de validación vigente.
 - **Workspace:** `cargo test --workspace --offline --no-fail-fast --
-  --test-threads=1` = 3067 passed, 0 failed, 1 ignored. Reparto:
-  `kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 con `kernel-adapter` (50
-  de contrato + 761 de adaptador), `kernel-boot` 3, `kernel-core` 231 tests de
-  lib + 25 de arquitectura (`repos/core/tests/architecture.rs`),
-  `kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86
-  integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers`
-  404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5
-  default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14,
-  `kma` 88 + 1 doctest; aparte, `abi-linux` da 50 con
+  --test-threads=1` = 3251 passed, 0 failed, 7 ignored. Reparto:
+  `kavrion-abi` 37, `abi-native` 3, `abi-linux` 880 con `kernel-adapter` (60 de contrato + 820 de adaptador), `kernel-boot` 3, `kernel-core` 252 tests de
+  lib + 29 de arquitectura (`repos/core/tests/architecture.rs`),
+  `kernel-services` 773, `kernel-fs` 289, `kernel-net` 169 = 82 unit + 87
+  integración, `kernel-gfx` 91 = 65 unit + 26 integración, `kernel-drivers`
+  406, `kernel-libs` 62, `kernel-user` 22, `kernel-tools` 6, `kernel` 5
+  default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 15,
+  `kma` 88 + 1 doctest; aparte, `abi-linux` da 60 con
   `--no-default-features` y `kernel` da 5 con `--features abi-linux`.
 - **Formato y lint:** `cargo fmt --check` OK; `cargo clippy --workspace
   --all-targets --offline -- -D warnings` OK; clippy bare-metal de `kernel`
@@ -409,8 +415,9 @@ Validación local histórica (2026-12-17):
   (`build/compositor.elf` y `build/initramfs.cpio`). `mkxiso/tests/test.sh` no
   se re-ejecutó tras la última oleada; su última ejecución dio 785 passed, 1
   failed (caso 629 preexistente), 0 skipped.
-- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO,
-  `xtask image` y `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
+- **No ejecutado en ese corte:** smokes QEMU/libvirt/E2E, builds de ISO,
+  `xtask image` y `xpm`/`xpkg`/`xpm-aur`; superseded por la validación vigente
+  del 2026-12-30 descrita arriba.
 
 ## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
 

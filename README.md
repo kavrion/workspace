@@ -40,6 +40,7 @@ disponible en la máquina.
 | [`docs/build-y-pruebas.md`](docs/build-y-pruebas.md) | Build host y UEFI, `xtask`, QEMU, smokes, `xpm`/`xpkg`/`xpm-aur` y `mkxiso`. |
 | [`docs/estado-y-roadmap.md`](docs/estado-y-roadmap.md) | Estado actual, ramas y pendientes. |
 | [`docs/tecnica.md`](docs/tecnica.md) | Índice de la documentación técnica por componente. |
+| [`docs/seguridad-y-rendimiento.md`](docs/seguridad-y-rendimiento.md) | Protocolos y estado de extracción ABI, seguridad y optimización. |
 | [`docs/licencia.md`](docs/licencia.md) | Doble licencia y archivos legales. |
 | [`scripts/README.md`](scripts/README.md) | Utilidades de toolchain, sincronización, `repo-cargo`, construcción de ISO online y matriz de release. |
 | [`mkxiso/README.md`](mkxiso/README.md) | Generador oficial de ISO (`profile/` online, `profile-full/` Hyprland): opciones, perfil, reproducibilidad y tests. |
