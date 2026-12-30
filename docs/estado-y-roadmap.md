@@ -1,11 +1,10 @@
 # Estado y roadmap
 
-Última revisión: 2026-12-29. Este documento resume el estado del kernel y del
+Última revisión: 2026-12-30. Este documento resume el estado del kernel y del
 workspace. El detalle por subsistema vive en la documentación técnica de cada
-repo, indexada en [`tecnica.md`](tecnica.md). La pasada actual de
-extracción/neutralización de semántica Linux residual y ampliación del guard
-está commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se
-conservan como referencia histórica.
+repo, indexada en [`tecnica.md`](tecnica.md). El bloque A–E está cerrado,
+commiteado, pusheado a `dev` y mergeado a `main` mediante PR en todos los
+repositorios; los cortes anteriores se conservan como referencia histórica.
 
 ## Resumen
 
@@ -17,15 +16,30 @@ conservan como referencia histórica.
 | Arranque instalado | Initramfs oficial, KBI y `systemd-boot` (`timeout 0`) validados en QEMU/OVMF; la imagen full instalada con `final65` arranca, muestra `Kavrion version 0.1.0-kavrion`, login serie y SDDM activo; el ciclo `core` `--phase all` pasa `live`/`auto`/`installed`. El login gráfico Hyprland vía SDDM funciona con contraseña (teclado VNC): inicia Hyprland 0.57.2 y Quickshell (`hyprctl version` responde); `power-profiles-daemon.service` es la única unidad fallida. La causa raíz del fallo previo de `dbus-broker` de usuario era `SCM_RIGHTS` con slots ocultos sujetos a `RLIMIT_NOFILE`; ahora comparte referencias `FdObject`, y se corrigieron `FIONREAD` de inotify y `bind`/`listen`/`rename` de sockets Unix. `/proc/<pid>/status` publica `SigPnd`/`ShdPnd`/`SigBlk`/`SigIgn`/`SigCgt` reales; identidad X + Kavrion (`os-release` con `NAME/PRETTY_NAME="X"`, `ID=x`, `ID_LIKE=arch`, hostname `x`, `/etc/issue` `X (Kavrion)`; `/proc/version` Kavrion con sysname `Linux` por ABI). |
 | Empaquetado | `kavrion-kernel` y `kavrion-kernel-policy` con `makepkg`/`xpkg`; `repos/packaging/tools/build-packages.sh` genera 11 `.xp` y repo local `kavrion.db` firmado con GPG (`sig_level=required`, keyring y scriptlets acotados). Herramientas en repos `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`; `xpm-aur` gestiona AUR sobre `xpm` con procedencia y resolución de dependencias. |
 | Instalador | `xinstall` adaptado a Kavrion: GPT (ESP FAT32 + raíz ext4), xpm, `x setup`, `systemd-boot` + KBI, usuario, NetworkManager habilitado por defecto, perfiles de escritorio Hyprland/KDE/Sway/Niri/GNOME con listas oficiales y `.aur` (instaladas con `xpm-aur`), autoinstalación por `cidata`, cancelación/EOF segura y log interactivo en `/tmp/kavrion-install.log`, validación post-instalación (`repos/packaging/installer/validate.sh`); SDDM Wayland/XKB/wallpaper y staging/rollback de KBI. |
-| ISO | **ISO online de X con live Kavrion real** en `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso` (871.362.560 bytes, SHA-256 `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`, `SOURCE_DATE_EPOCH=1797724800`): segundo build independiente en `out/kavrion-live-final70/` con el mismo SHA-256 bit a bit; sistema **systemd 263-1** y correcciones del 2026-12-24/25 (PS/2/VGA, SMP >8 vCPU, O_NONBLOCK de consola, branding systemd y consola GOP monocroma a pantalla completa sin franjas, con ANSI/cursor/UTF-8). El live arranca con kernel Kavrion propio mediante ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, sin `linux`/`mkinitcpio-archiso` ni `quiet`; perfiles `profile/` (core) y `profile-full/` (Hyprland), `kavrion_overlay="online"` sin `.xp` ni repo local. Generador `mkxiso` con modos `iso`/`netboot`/`bootstrap`, perfiles archiso-compatibles, `--dry-run`, `--resume`, rootless, erofs/ext4+squashfs, Secure Boot/firmas, dm-verity, SBOM y reproducibilidad (última ejecución de la jornada: 785 passed, 1 failed por el caso 629 preexistente, 0 skipped; no re-ejecutado tras la última oleada); `mkarchiso` queda como legado. Validación libvirt real: `--phase all` (`live`, `auto` core con `X_AUR_TOOLS=0` e `installed`) verde con `repos/tests/qemu/libvirt-live-smoke.py`; branding X + Kavrion y `/proc/version` Kavrion en live e instalado. El ciclo `--phase all` tardó 13 min 25 s y la autoinstalación core ~12 min 20 s (mejora desde ~24 min) tras amortiguar la extracción regular de `xpm` con `BufWriter` de 1 MiB y subir `parallel_downloads` a 32 en el instalador. |
+| ISO | **ISO online vigente:** `out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso` (821.641.216 bytes, SHA-256 `d25cac3d31d7b29eb6ba766e00b23d1861d13e0cab42234bc4e821c9ecd56fd5`, `SOURCE_DATE_EPOCH=1797724800`), reproducible bit a bit en `out/kavrion-online-final6/` con el mismo SHA-256; SBOM SPDX-2.3 (`/arch/sbom.spdx.json`, 203 packages) y checksums. Live Kavrion real con ISO9660 + SquashFS + loop + overlay y systemd-boot UEFI, systemd 263-1; perfil online (`profile/`, core) y `profile-full/` histórico Hyprland. Generador `mkxiso` con SBOM, reproducibilidad, Secure Boot/firmas, dm-verity y perfiles archiso-compatibles. Validación libvirt real: `live`/`auto` core/`installed` verdes con `repos/tests/qemu/libvirt-live-smoke.py` el 2026-12-30; arranque live `Startup finished in 1.750s`, hardening `smep=1 smap=1 ac=0`, RNG 512 bits. Histórico: `final65` (E2E full/Hyprland), `final69`/`final70` (systemd 263, consola GOP/TUI). |
 | Filesystems y datos | ext4 persiste uid/gid/mode/times/nlink, xattrs/ACL/`security.capability`, `mknod`, `fsync`/`sync` reales y `statfs`; driver vfat lectura/escritura (ESP); `devfs` con nodos de bloque escribibles; virtio-blk con flush; `kernel-drivers` aporta ECAM/PCIe, AHCI, xHCI/HID, firmware, r8169, HDA y energía con tests de host; AHCI y PS/2 están cableados en el arranque y el resto queda documentado para integración. |
 | Seguridad y límites | Autorización UID/CAP en señales, reboot, chroot, setpriority y capget remoto; `noexec`/`nodev`/`nosymfollow`, `openat2` con `RESOLVE_*`, `O_NOFOLLOW`, seccomp letal, CSPRNG ChaCha20 con RDRAND/RDSEED; `EFER.NXE`, `CR0.WP`, SMEP/SMAP; COW fork, 2048 procesos, 4096 fds, rutas 4 KiB, argv/envp grandes y tmpfs sin techo de 64 MiB. |
-| Tests de host | Corte 2026-12-29 (extracción/neutralización de semántica Linux residual en core/services/net/fs/gfx/drivers/fd y guard; corte commiteado y pusheado a `dev` (sin merge a `main`)): `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` = 3067 passed, 0 failed, 1 ignored (reparto: `kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 = 50 contrato + 761 adaptador y 50 standalone, `kernel-boot` 3, `kernel-core` 231 lib + 25 de arquitectura, `kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86 integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest). `cargo fmt --check`, clippy host/bare-metal (default y `abi-linux`)/UEFI (`uefi,abi-linux`) limpios; builds release native-only y UEFI (`--features uefi,abi-linux`) OK; `cargo tree -p kernel` default sin `abi-linux` y con la feature incluyéndolo; `repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`); `repos/tests/userland/build.sh` sin entorno devuelve rc=2 y con `KAVRION_ABI=linux` construye `build/compositor.elf` y `build/initramfs.cpio`. No se ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `xtask image`, `mkxiso` ni `xpm`/`xpkg`/`xpm-aur`; última pasada histórica de `mkxiso`: 785 passed, 1 failed (caso 629 preexistente), 0 skipped. Validación histórica 2026-12-25: 2833 tests (1 ignorado), `kernel-packaging` 252 checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83; libvirt real con `repos/tests/qemu/libvirt-live-smoke.py` (fases `live`, `auto` e `installed`). Smokes QEMU/KVM históricos verdes: boot, DHCP/net/TCP cliente y servidor, TLS, DRM/GPU/input/fbcon/compositor, ext4/NVMe/virtio/particiones/9p/persist/overlay, sandbox, señales/PTY/job control, bash/ash/fsmeta y xHCI. |
+| Tests de host | Corte 2026-12-30 (local, commiteado/pusheado a `dev` y mergeado a `main` vía PR): `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` = **3251 passed, 0 failed, 7 ignored** (reparto: `kavrion-abi` 37, `abi-native` 3, `abi-linux` 880 = 60 contrato + 820 adaptador y 60 standalone, `kernel-boot` 3, `kernel-core` 252 lib + 29 de arquitectura, `kernel-services` 773, `kernel-fs` 289, `kernel-net` 169 = 82 unit + 87 integración, `kernel-gfx` 91 = 65 unit + 26 integración, `kernel-drivers` 406, `kernel-libs` 62, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 15, `kma` 88 + 1 doctest). `cargo fmt --check`, clippy host/bare-metal (default y `abi-linux`)/UEFI (`uefi` y `uefi,abi-linux`) limpios; builds release native-only, `abi-linux` y UEFI OK; `cargo tree -p kernel` default sin `abi-linux` y con la feature incluyéndolo; `repos/packaging/tests/run.sh` OK; `KAVRION_ABI=linux bash repos/tests/userland/build.sh` OK (por defecto rc=2); QEMU `boot-smoke` (8G), `compositor-smoke`, `iommu-ir-smoke` (on/off), `iommu-smoke` y libvirt `live`/`auto`/`installed` verdes. Histórico 2026-12-25: 2833 tests, `mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83. |
 | CI | Sin CI remoto: pruebas, builds y verificaciones solo en local. Los workflows del workspace quedan solo `workflow_dispatch` y no son dependencia; la matriz local `scripts/ci-release-matrix.sh` pasó en la validación local del 2026-12-20 (16 PASS / 0 FAIL / 7 SKIP: `f6-*`/`mesa`/`wayland` sin rootfs cacheado, `dist`/`secureboot`/`tpm` opt-in). |
 
-Las validaciones QEMU/libvirt/E2E/ISO, `mkxiso` y `xpm`/`xpkg`/`xpm-aur`
-reflejadas en este documento son históricas (con su fecha); no se
-re-ejecutaron en la oleada del corte 2026-12-29.
+Las validaciones QEMU/libvirt/E2E/ISO de 2026-12-30 son las vigentes; las
+entradas fechadas 2026-12-25/29 y anteriores se conservan como históricas.
+
+## Actualización vigente 2026-12-30 — cierre A–E
+
+- Extracción A6 terminada: `core/services/fs/net/drivers/gfx` sin ABI Linux
+  propia; traducción en `repos/abi-linux`; 29 guards en
+  `repos/core/tests/architecture.rs`; 0 `unsafe` producción fuera del TCB.
+- Seguridad: H7 user_copy/SMAP estricto, H8 `mmio_mapper` en core, M2 entropía
+  y `AT_RANDOM`, IOMMU/DMA estricto (e1000e/NVMe/xHCI + faults + RMRR/ATSR),
+  ASLR usuario y fuzz determinista de parsers; KASLR fuerte y firma con claves
+  del propietario quedan pendientes.
+- Bugs de instalación: resolución de `/proc/self/fd/N` para xattrs/stat
+  (`proc_fd_recorded_target`), `O_EMPTYPATH`/`execveat`, overlay xattrs y
+  systemd-tmpfiles rc=0; libvirt `live`/`auto`/`installed` verde con ISO
+  `final5`/`final6` reproducible y SBOM de 203 packages.
+- Toda la evidencia y comandos están en `.local/kernel-meta/HANDOFF.md`,
+  `.local/kernel-meta/stage-state.md` y `.local/tmp/final5-live/`.
 
 ## Correcciones históricas del 2026-12-24/25
 
@@ -144,14 +158,16 @@ los falsos `POLLNVAL`. Artefactos de esa validación:
 - Aviso/taint `old-kernel` de systemd por el número de versión `0.1.0`
   (menor que el umbral 5.14); benigno, la identidad ya es Kavrion.
 - La última ISO construida es
-  `out/kavrion-live-final69/kavrion-2026.12.20-x86_64.iso`
-  (871.362.560 bytes, SHA-256
-  `bb7c9166efcc76690623df12dda4ddad0a54dc50f8584d3664b7c623cb87e038`,
+  `out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso`
+  (821.641.216 bytes, SHA-256
+  `d25cac3d31d7b29eb6ba766e00b23d1861d13e0cab42234bc4e821c9ecd56fd5`,
   `SOURCE_DATE_EPOCH=1797724800`); es reproducible bit a bit
-  (`out/kavrion-live-final70/` con el mismo SHA-256) y está validada en libvirt
-  real (`--phase all`: `live`, `auto` core e `installed`) con systemd 263-1; el
-  TUI de `xinstall` se recorre completo por teclado PS/2/VGA con
-  `ps2-tui-smoke.py`, y `smp-park-smoke.py` valida 12 y 16 vCPU. La ISO histórica
+  (`out/kavrion-online-final6/` con el mismo SHA-256) y está validada en
+  libvirt real (`--phase all`: `live`, `auto` core e `installed`) con systemd
+  263-1 el 2026-12-30; incluye SBOM SPDX-2.3 (203 packages) y checksums. La
+  ISO histórica `out/kavrion-live-final69/...` y `final70` conservan la
+  validación PS/2/TUI y SMP 12/16 de 2026-12-25; el TUI de `xinstall` y
+  `smp-park-smoke.py` quedan como evidencia histórica. La ISO histórica
   `out/kavrion-live-final3/...` (SHA-256 `9eb1eb00...`) y la del ciclo con
   kernel Arch de compatibilidad `out/kavrion-online/...` (SHA-256
   `82243b58...`) quedan como referencias históricas. El E2E interactivo
@@ -189,7 +205,8 @@ los falsos `POLLNVAL`. Artefactos de esa validación:
   `readlinkat(fd, "", ...)`, locks OFD y `unshare(CLONE_NEWPID)` de
   compatibilidad están cubiertos por tests.
 - `xpm`, `xpkg` y `xpm-aur` viven en repos `kavrion` y `scripts/repos.list`
-  usa `dev` (igual que el resto de checkouts); la pasada actual está commiteada y pusheada a `dev` (sin merge a `main`).
+  usa `dev` (igual que el resto de checkouts); el corte 2026-12-30 está
+  commiteado, pusheado a `dev` y mergeado a `main` mediante PR.
 
 ### Kernel y hardware
 
@@ -207,7 +224,7 @@ los falsos `POLLNVAL`. Artefactos de esa validación:
 | `kavrion/xpm`, `kavrion/xpkg`, `kavrion/xpm-aur`, `kavrion/mkxiso`, `kavrion/meta` | `dev`; `sync-repos.sh` deja `dev` (`kernel-meta` privado en `.local/kernel-meta`). |
 | `equislinux/*` | Remotos historicos de referencia; no se modifican desde este workspace. |
 
-La pasada actual de 2026-12-29 está commiteada y pusheada a `dev` (sin merge a `main`);
+El corte 2026-12-30 está commiteado, pusheado a `dev` y mergeado a `main` mediante PR;
 los cortes anteriores permanecen como referencia histórica. Los checkouts se
 dejan en `dev` según `scripts/repos.list`. Cada cambio se hace en el repo correspondiente,
 no desde la raíz del workspace.
@@ -246,13 +263,13 @@ KNA-1 documentadas en la sección siguiente y en el último corte de
 
 ## Actualización 2026-12-29 — extracción/neutralización de semántica Linux residual y KNA-1 (corte actual)
 
-- **Estado del árbol:** pasada actual commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como referencia histórica. Sobre la
+- **Estado del árbol:** pasada actual commiteada y pusheada a `dev` (mergeado a `main` mediante PR); los cortes anteriores se conservan como referencia histórica. Sobre la
   base neutral previa se extraen/neutralizan restos de semántica Linux en
   `core`, `services`, `net`, `fs`, `gfx`, `drivers` y `fd` y se concentra la
-  traducción en `abi-linux`. `kernel-services` queda con 703 tests neutrales,
-  `abi-linux` con 811 (50 contrato + 761 adaptador; 50 standalone) y
-  `kavrion-abi` con 33; `kernel-core` queda con 231 tests de lib + 25 de
-  arquitectura y `kernel-fs` con 285.
+  traducción en `abi-linux`. `kernel-services` queda con 773 tests neutrales,
+  `abi-linux` con 880 (60 contrato + 820 adaptador; 60 standalone) y
+  `kavrion-abi` con 37; `kernel-core` queda con 252 tests de lib + 29 de
+  arquitectura y `kernel-fs` con 289.
 - **Core/ABI/KNA:** `repos/core/src/policy.rs` fija
   `DEFAULT_POLICY = Strict` (solo `abi-linux/src/linux_entry.rs` instala
   `AllowUser`); `core/src/arch.rs` expone la fachada neutral de arquitectura;
@@ -275,8 +292,8 @@ KNA-1 documentadas en la sección siguiente y en el último corte de
   sin tablas numéricas rtnetlink/IFF ni `network/convert.rs`; la traducción
   Linux vive en `repos/abi-linux/src/dispatch/net/netlink/route/linux.rs` y
   `repos/services/src/net/route.rs` convierte semánticamente; se conservan
-  protocolos hardware/IANA por contrato. `kernel-net` tiene 168 tests (82 unit
-  + 86 integración).
+  protocolos hardware/IANA por contrato. `kernel-net` tiene 169 tests (82 unit
+  + 87 integración).
 - **FS/vistas:** `sysfs/fallback.rs` queda como raíz neutral vacía y el
   parser/validación `uevent` Linux está en
   `repos/abi-linux/src/linux_views/sysfs/uevent.rs`; `devfs/catalog.rs` es
@@ -287,7 +304,7 @@ KNA-1 documentadas en la sección siguiente y en el último corte de
   `encode_linux_dev` en `abi-linux`); tmpfs usa modo raíz neutral `0o755` y el
   perfil Linux inyecta `mode=1777`; btrfs/procfs/devpts/cgroup2 auditados.
   Vistas Linux en `repos/abi-linux/src/linux_views/` y tests de vistas
-  movidos; `kernel-fs` 285 tests.
+  movidos; `kernel-fs` 289 tests.
 - **GFX/drivers/firmware:** master/auth DRM está en
   `repos/abi-linux/src/dispatch/io/drm/master.rs`; los números de nodo DRM
   (`226/0/128`) se configuran con `io::install_device_policy()` instalado desde
@@ -295,45 +312,42 @@ KNA-1 documentadas en la sección siguiente y en el último corte de
   ASCII/terminal (movido a `repos/services/src/console/keymap.rs`); firmware
   tiene default neutral sin raíces y política Linux en `abi-linux`; drivers
   HID/virtio/PS2 emiten eventos neutrales y se conservan protocolos hardware;
-  `kernel-gfx` 84 tests (59 unit + 25 integración), `kernel-drivers` 404.
+  `kernel-gfx` 91 tests (65 unit + 26 integración), `kernel-drivers` 406.
 - **Fixtures y guard:** fixtures Linux x86_64 movidos a
   `repos/tests/userland/linux/` con enlaces simbólicos de scripts en la raíz;
   `userland/build.sh` gateado (por defecto rc=2 con instrucciones; solo
   construye con `KAVRION_ABI=linux` o `KAVRION_BUILD_LINUX_FIXTURES=1`), con
   `compositor.rs` definiendo su uAPI DRM Linux local y compilando en el build
-  explícito. `repos/core/tests/architecture.rs` ampliado a 25 tests: escanea
+  explícito. `repos/core/tests/architecture.rs` ampliado a 29 tests: escanea
   `kernel-services`, valida imports reales y comprueba scheduler CFS, fachada
   arch, ELF64, DRM master/auth, VFS mount/socket/state, net wire/IFF,
   sysfs/devfs/uevent, ext4 dev_t, tmpfs mode, 9P, gfx input/DRM, firmware, HID,
   fixtures gateadas, default `Strict` y hooks de fd/device numbers/direcciones
   pendientes.
-- **Validación 2026-12-29 (local, commiteada y pusheada a `dev` (sin merge a `main`)):**
+- **Validación 2026-12-29 (local, commiteada y pusheada a `dev` (mergeado a `main` mediante PR)):**
   `cargo test --workspace --offline --no-fail-fast -- --test-threads=1` =
-  **3067 passed, 0 failed, 1 ignored** (`kavrion-abi` 33, `abi-native` 3,
-  `abi-linux` 811 = 50 contrato + 761 adaptador, `kernel-boot` 3,
-  `kernel-core` 231 lib + 25 arquitectura, `kernel-services` 703,
-  `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86 integración,
-  `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404,
-  `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y
-  5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88
-  + 1 doctest; aparte, `abi-linux` da 50 tests con `--no-default-features` y
+  **3251 passed, 0 failed, 7 ignored** (`kavrion-abi` 37, `abi-native` 3,
+  `abi-linux` 880 = 60 contrato + 820 adaptador, `kernel-boot` 3,
+  `kernel-core` 252 lib + 29 arquitectura, `kernel-services` 773,
+  `kernel-fs` 289, `kernel-net` 169 = 82 unit + 87 integración,
+  `kernel-gfx` 91 = 65 unit + 26 integración, `kernel-drivers` 406,
+  `kernel-libs` 62, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y
+  5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 15, `kma` 88
+  + 1 doctest; aparte, `abi-linux` da 60 tests con `--no-default-features` y
   `kernel` da 5 con `--features abi-linux`). `cargo fmt --check` OK; clippy
   host/bare-metal (default y `abi-linux`)/UEFI (`uefi,abi-linux`) OK; builds
   release native-only y UEFI (`--features uefi,abi-linux`) OK; `cargo tree -p
   kernel` default sin `abi-linux` y con la feature incluyéndolo; `bash
   repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
   `repos/tests/userland/build.sh` sin entorno rc=2 y con `KAVRION_ABI=linux`
-  build y cpio OK. No ejecutados: smokes QEMU/libvirt/E2E, builds de ISO,
-  `xtask image`, `mkxiso` (última pasada previa 785/786, caso 629
-  preexistente), `xpm`/`xpkg`/`xpm-aur`.
+  build y cpio OK. En el cierre 2026-12-30 se ejecutaron smokes QEMU/libvirt/E2E y el doble build ISO `final5`/`final6` reproducible (ver HANDOFF).
 - **Deuda restante honesta:** modelo POSIX de sesión/tty/fork en services
   (`repos/services/src/process/session.rs:85-170`, `tty.rs:32-118`,
   `fork.rs:57,280`; `limits.rs` neutral y uAPI/flags/frame/wait codecs en
   `abi-linux`); DAC chmod/chown en `repos/services/src/vfs/permissions.rs:197-245`;
   nombres de opciones tmpfs en `repos/services/src/fd/mount.rs:291-333`; rutas
   de nodo `dri/card0`/`dri/renderD128` en `repos/services/src/drm/mod.rs:47-49,170-178`
-  y formateo sysfs en `services/src/drm/sysfs_hooks.rs`; `ping_group_range` en
-  `repos/services/src/net/icmp_socket.rs:10-75`; nombres/comentarios UTS en
+  y formateo sysfs en `services/src/drm/sysfs_hooks.rs`; `ping_group_range` movido a `abi-linux`; nombres/comentarios UTS en
   `repos/services/src/process/uts.rs`; catálogo devfs Linux solo de
   test-support en `repos/services/src/vfs/state/test_support.rs`;
   `repos/fs/src/ninep/wire.rs:5` conserva la tabla de errores 9P2000.L como

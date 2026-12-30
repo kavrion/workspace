@@ -65,16 +65,19 @@ para disparo manual (`workflow_dispatch`) y no son dependencia del proyecto. El
 detalle de pasos, fixtures y variables de la validación local está en
 [`../repos/tests/ci/README.md`](../repos/tests/ci/README.md).
 
-Validación local de referencia (2026-12-29, extracción de semántica Linux
-residual y KNA-1 ampliada): el corte está commiteado, pusheado a `dev` y
-mergeado a `main` mediante PR en todos los repos del workspace (árbol limpio y
-`origin/main` y `origin/dev` coinciden en contenido); workspace **3006 tests**
-(0 failed, 1 ignored); `repos/packaging/tests/run.sh` OK
-(`kernel-packaging: ok`);
-`cargo xtask uefi --release --offline` y UEFI native-only `--features uefi` OK;
-`mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada (última
-ejecución: 785 passed, 1 failed por caso 629 preexistente, 0 skipped); no se
-ejecutaron smokes QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`.
-El detalle está en [`../docs/build-y-pruebas.md`](../docs/build-y-pruebas.md).
+Validación local vigente (2026-12-30, cierre A–E y extracción Linux
+completada): el corte está commiteado, pusheado a `dev` y mergeado a `main`
+mediante PR en todos los repos del workspace (árbol limpio y `origin/main`
+contiene a `origin/dev`); workspace **3251 tests** (0 failed, 7 ignored);
+`repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
+`KAVRION_ABI=linux bash repos/tests/userland/build.sh` OK; `cargo xtask uefi
+--release --offline` y UEFI native-only `--features uefi` OK; ISO final
+`out/kavrion-online-final5/kavrion-2026.12.20-x86_64.iso` (SHA-256
+`d25cac3d31d7b29eb6ba766e00b23d1861d13e0cab42234bc4e821c9ecd56fd5`,
+reproducible con `final6`, SBOM SPDX-2.3 de 203 packages); smokes QEMU
+`boot`/`compositor`/`IOMMU-IR`/`IOMMU` y libvirt `live`/`auto`/`installed`
+verdes; `mkxiso/tests/test.sh` no se re-ejecutó (última pasada histórica: 785
+passed, 1 failed por caso 629 preexistente, 0 skipped). El detalle está en
+[`../docs/build-y-pruebas.md`](../docs/build-y-pruebas.md).
 
 Volver al [README del workspace](../README.md).
