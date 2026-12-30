@@ -35,35 +35,41 @@ cargo clippy --workspace --all-targets -- -D warnings
 Los tres tienen alias en `xtask`: `cargo xtask check`, `cargo xtask test` y
 `cargo xtask clippy`.
 
-La referencia vigente es la validación local del 2026-12-29 (extracción de
-semántica Linux residual y KNA-1 ampliada). El corte está commiteado, pusheado
-a `dev` y mergeado a `main` mediante PR en todos los repos del workspace; el
-árbol está limpio y `origin/main` y `origin/dev` coinciden en contenido.
-`cargo test --workspace --offline --no-fail-fast -- --test-threads=1` dio 3006
-passed, 0 failed y 1 ignored (reparto: `kavrion-abi` 33, `abi-native` 3,
-`abi-linux` 773 = 50 contrato + 723 adaptador, `kernel-boot` 3,
-`kernel-core` 230 + 5 de arquitectura, `kernel-services` 705, `kernel-fs` 280,
-`kernel-net` 166, `kernel-gfx` 59 unit + 28 integración, `kernel-drivers` 404,
-`kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5,
-`libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1 doctest; aparte,
-`abi-linux` da 50 con `--no-default-features` y `kernel` da 5 con
-`--features abi-linux`). Pasaron `cargo fmt --check`, clippy host
+La referencia vigente es la validación local del 2026-12-29
+(extracción/neutralización de semántica Linux residual en
+core/services/net/fs/gfx/drivers/fd y guard). La pasada actual está commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como
+referencia histórica. `cargo test --workspace --offline --no-fail-fast --
+--test-threads=1` dio 3067 passed, 0 failed y 1 ignored (reparto:
+`kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 = 50 contrato + 761
+adaptador, `kernel-boot` 3, `kernel-core` 231 lib + 25 de arquitectura,
+`kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86
+integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers` 404,
+`kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5 default y 5
+con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14, `kma` 88 + 1
+doctest; aparte, `abi-linux` da 50 con `--no-default-features` y `kernel` da 5
+con `--features abi-linux`). Pasaron `cargo fmt --check`, clippy host
 (`--workspace --all-targets --offline -- -D warnings`), clippy bare-metal de
 `kernel` (`x86_64-unknown-none`, default y con `--features abi-linux`), clippy
-UEFI con `--features uefi,abi-linux --bin
-kernel-uefi`, `cargo xtask uefi --release --offline` (compila
-abi-linux+services+kernel), UEFI native-only `--features uefi` y
-`repos/packaging/tests/run.sh` (`kernel-packaging: ok`). `mkxiso/tests/test.sh`
-no se re-ejecutó tras la última oleada; su última ejecución dio 785 passed, 1
-failed (caso 629 preexistente) y 0 skipped. No se ejecutaron smokes
-QEMU/libvirt/E2E, builds de ISO ni `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build
-corriendo. La validación histórica del 2026-12-25 (2833 tests, 1 ignorado,
-`kernel-packaging` 252 checks, `mkxiso` 786/786, `xpm` 564, `xpkg` 335,
-`xpm-aur` 83 y libvirt real con `repos/tests/qemu/libvirt-live-smoke.py`) y la
-del 2026-12-20 con kernel Arch de compatibilidad quedan registradas más abajo.
-El número exacto de tests del workspace lo imprime `cargo test`. No uses
-`--all-features` en el workspace: activa la feature `uefi` del crate `kernel`
-para el host. El stub se compila aparte con su target.
+UEFI con `--features uefi,abi-linux --bin kernel-uefi`, los builds release
+native-only y UEFI (`--features uefi,abi-linux`), `cargo tree -p kernel`
+(default sin `abi-linux`; con la feature lo incluye) y
+`repos/packaging/tests/run.sh` (`kernel-packaging: ok`). `repos/tests/userland/build.sh`
+está gateado: por defecto sale rc=2 con instrucciones; el build explícito
+`KAVRION_ABI=linux bash repos/tests/userland/build.sh` (o
+`KAVRION_BUILD_LINUX_FIXTURES=1`) genera `build/compositor.elf` y
+`build/initramfs.cpio`; los fuentes Linux viven en `repos/tests/userland/linux/`
+y los scripts de la raíz de `userland/` son enlaces simbólicos a `linux/`.
+`mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada; su última
+ejecución dio 785 passed, 1 failed (caso 629 preexistente) y 0 skipped. No se
+ejecutaron smokes QEMU/libvirt/E2E, builds de ISO, `xtask image` ni
+`xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo. La validación histórica
+del 2026-12-25 (2833 tests, 1 ignorado, `kernel-packaging` 252 checks,
+`mkxiso` 786/786, `xpm` 564, `xpkg` 335, `xpm-aur` 83 y libvirt real con
+`repos/tests/qemu/libvirt-live-smoke.py`) y la del 2026-12-20 con kernel Arch
+de compatibilidad quedan registradas más abajo. El número exacto de tests del
+workspace lo imprime `cargo test`. No uses `--all-features` en el workspace:
+activa la feature `uefi` del crate `kernel` para el host. El stub se compila
+aparte con su target.
 
 ## Builds específicos
 
@@ -110,7 +116,12 @@ del stub solo con `--features uefi` enlaza la ruta native-only (`native.rs`).
 
 ## Imagen, QEMU y captura
 
+Los fixtures Linux deben construirse explícitamente antes de preparar la ESP:
+`build.sh` está gateado y sin `KAVRION_ABI=linux` o
+`KAVRION_BUILD_LINUX_FIXTURES=1` sale con rc=2 sin compilar ni empaquetar.
+
 ```bash
+KAVRION_ABI=linux bash repos/tests/userland/build.sh
 cargo xtask image
 cargo xtask run
 cargo xtask screenshot
@@ -118,13 +129,16 @@ cargo xtask screenshot
 
 | Comando | Qué hace |
 |---|---|
-| `image` | Compila el stub, copia `esp/EFI/BOOT/BOOTX64.EFI` e intenta construir el userland si falta `initramfs.cpio`; después lo copia a la ESP. |
+| `image` | Compila el stub, copia `esp/EFI/BOOT/BOOTX64.EFI` e intenta ejecutar `userland/build.sh` si falta `initramfs.cpio` (por defecto el script gateado sale rc=2, así que hay que ejecutarlo antes con `KAVRION_ABI=linux` o `KAVRION_BUILD_LINUX_FIXTURES=1`); después copia `initramfs.cpio` a la ESP. |
 | `run` | Ejecuta `image` y arranca QEMU/OVMF con la consola serie en `stdio`. |
 | `screenshot` | Ejecuta `image`, arranca QEMU, captura la pantalla y verifica la consola monocroma con texto. |
 
 `run` y `screenshot` necesitan QEMU y OVMF instalados. Si falta el initramfs,
 `image` avisa y la ESP queda sin `initramfs.cpio`; los smokes que lo necesitan
-fallarán. `image`, `run` y `screenshot` aceptan `--release` para usar el perfil
+fallarán. La forma recomendada de generarlo es
+`KAVRION_ABI=linux bash repos/tests/userland/build.sh` (o
+`KAVRION_BUILD_LINUX_FIXTURES=1 bash repos/tests/userland/build.sh`).
+`image`, `run` y `screenshot` aceptan `--release` para usar el perfil
 release.
 
 `cargo xtask uefi` no copia nada a `esp/`. Usa `cargo xtask image` para preparar
@@ -365,34 +379,38 @@ Validación local histórica (2026-12-17):
 - **Pendiente:** release firmado con claves del propietario y validación en
   hardware físico (Secure Boot/TPM reales).
 
-## Validación local de referencia (2026-12-29, extracción de semántica Linux residual y KNA-1 ampliada)
+## Validación local de referencia (2026-12-29, extracción/neutralización de semántica Linux residual en core/services/net/fs/gfx/drivers/fd y guard)
 
-- **Estado git:** corte commiteado, pusheado a `dev` y mergeado a `main`
-  mediante PR en todos los repos del workspace; árbol limpio y `origin/main` y
-  `origin/dev` coinciden en contenido.
+- **Estado del árbol:** pasada actual commiteada y pusheada a `dev` (sin merge a `main`); los cortes anteriores se conservan como referencia histórica.
 - **Workspace:** `cargo test --workspace --offline --no-fail-fast --
-  --test-threads=1` = 3006 passed, 0 failed, 1 ignored. Reparto:
-  `kavrion-abi` 33, `abi-native` 3, `abi-linux` 773 con `kernel-adapter` (50
-  de contrato + 723 de adaptador), `kernel-boot` 3, `kernel-core` 230 tests +
-  5 de arquitectura (`repos/core/tests/architecture.rs`), `kernel-services`
-  705, `kernel-fs` 280, `kernel-net` 166, `kernel-gfx` 59 unit + 28 de
-  integración, `kernel-drivers` 404, `kernel-libs` 61, `kernel-user` 22,
-  `kernel-tools` 6, `kernel` 5, `libs/ext4-ro` 120, `libs/free-list-alloc`
-  14, `kma` 88 + 1 doctest; aparte, `abi-linux` da 50 con
+  --test-threads=1` = 3067 passed, 0 failed, 1 ignored. Reparto:
+  `kavrion-abi` 33, `abi-native` 3, `abi-linux` 811 con `kernel-adapter` (50
+  de contrato + 761 de adaptador), `kernel-boot` 3, `kernel-core` 231 tests de
+  lib + 25 de arquitectura (`repos/core/tests/architecture.rs`),
+  `kernel-services` 703, `kernel-fs` 285, `kernel-net` 168 = 82 unit + 86
+  integración, `kernel-gfx` 84 = 59 unit + 25 integración, `kernel-drivers`
+  404, `kernel-libs` 61, `kernel-user` 22, `kernel-tools` 6, `kernel` 5
+  default y 5 con `abi-linux`, `libs/ext4-ro` 120, `libs/free-list-alloc` 14,
+  `kma` 88 + 1 doctest; aparte, `abi-linux` da 50 con
   `--no-default-features` y `kernel` da 5 con `--features abi-linux`.
 - **Formato y lint:** `cargo fmt --check` OK; `cargo clippy --workspace
   --all-targets --offline -- -D warnings` OK; clippy bare-metal de `kernel`
   para `x86_64-unknown-none` (default y con `--features abi-linux`) OK;
   `cargo clippy -p kernel --target x86_64-unknown-uefi --features uefi,abi-linux
   --bin kernel-uefi --offline -- -D warnings` OK.
-- **UEFI y empaquetado:** `cargo xtask uefi --release --offline` OK (compila
-  abi-linux+services+kernel); UEFI native-only `--features uefi` OK;
-  `bash repos/packaging/tests/run.sh` OK (`kernel-packaging: ok`);
-  `bash mkxiso/tests/test.sh` no se re-ejecutó tras la última oleada; su
-  última ejecución dio 785 passed, 1 failed (caso 629 preexistente), 0
-  skipped.
-- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO y
-  `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
+- **Builds, UEFI y empaquetado:** build release native-only
+  (`cargo build -p kernel --target x86_64-unknown-none --release --offline`)
+  OK; build release UEFI (`cargo build -p kernel --target x86_64-unknown-uefi
+  --features uefi,abi-linux --bin kernel-uefi --release --offline`) OK;
+  `cargo tree -p kernel` default sin `abi-linux` y con la feature
+  incluyéndolo; `bash repos/packaging/tests/run.sh` OK
+  (`kernel-packaging: ok`); `bash repos/tests/userland/build.sh` sin entorno
+  rc=2 con instrucciones y con `KAVRION_ABI=linux` build y cpio OK
+  (`build/compositor.elf` y `build/initramfs.cpio`). `mkxiso/tests/test.sh` no
+  se re-ejecutó tras la última oleada; su última ejecución dio 785 passed, 1
+  failed (caso 629 preexistente), 0 skipped.
+- **No ejecutado en esta sesión:** smokes QEMU/libvirt/E2E, builds de ISO,
+  `xtask image` y `xpm`/`xpkg`/`xpm-aur`; no hay VM ni build corriendo.
 
 ## Validación local histórica (2026-12-21, live Kavrion real con ISO anterior)
 
@@ -453,6 +471,7 @@ Validación local histórica (2026-12-17):
 | Host | `cargo test --workspace --offline -- --test-threads=1` | Código 0; tests de host en verde. |
 | Formato y lint | `cargo fmt --check` y clippy host + UEFI con `-D warnings` | Sin avisos. |
 | Stub UEFI | `cargo xtask uefi --release --offline` | `target/x86_64-unknown-uefi/release/kernel-uefi.efi` existe. |
+| Fixtures Linux | `KAVRION_ABI=linux bash repos/tests/userland/build.sh` (o `KAVRION_BUILD_LINUX_FIXTURES=1`) | `userland/build/initramfs.cpio` existe; sin gate el script sale rc=2. |
 | Imagen de laboratorio | `cargo xtask image --release --offline` | `esp/EFI/BOOT/BOOTX64.EFI` existe. |
 | Arranque | `bash repos/tests/qemu/boot-smoke.sh esp` | `kernel: boot ok`. |
 | Empaquetado | `bash repos/packaging/tests/run.sh` | `kernel-packaging: ok`. |
