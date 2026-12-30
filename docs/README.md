@@ -289,6 +289,7 @@ local.
 | [`estado-y-roadmap.md`](estado-y-roadmap.md) | Estado por fases, ramas, pendientes y matriz de release local. | Para planificar o revisar deuda. |
 | [`licencia.md`](licencia.md) | Doble licencia, archivos y contacto comercial. | Antes de distribuir. |
 | [`tecnica.md`](tecnica.md) | Índice de la documentación técnica de cada componente. | Para localizar el diseño de un subsistema. |
+| [`seguridad-y-rendimiento.md`](seguridad-y-rendimiento.md) | Protocolos de extracción ABI, seguridad, optimización, estado aplicado y deuda pendiente. | Antes de abrir un bloque de extracción, seguridad o rendimiento. |
 | [`../scripts/README.md`](../scripts/README.md) | Utilidades de toolchain, sincronización, `repo-cargo`, ISO online y matriz de release para `xpm`/`xpkg`/`xpm-aur`. | Al ejecutar scripts del workspace. |
 
 Los enlaces a `repos/`, `libs/`, `vendor/` y `mkxiso/` resuelven después de
